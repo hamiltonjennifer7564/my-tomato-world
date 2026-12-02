@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#F7F2E8" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="番茄世界" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="format-detection" content="telephone=no" />
+<title>My Tomato World · 我的番茄世界</title>
+<link rel="stylesheet" href="styles.css" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="assets/icon-180.png" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='56' r='34' fill='%23B4201F'/><path d='M50 22c6-10 16-12 20-10-2 8-8 14-14 16z' fill='%230E9B7E'/></svg>" />
+</head>
+<body>
+
+<!-- 启动诊断：脚本没加载 / 报错时，直接显示出来，而不是白屏 -->
+<script>
+(function () {
+  function warn(msg) {
+    var b = document.getElementById('bootWarn');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'bootWarn';
+      b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#B4201F;color:#fff;padding:10px 14px;border-radius:12px;font:13px/1.6 system-ui,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.25)';
+      (document.body || document.documentElement).appendChild(b);
+    }
+    b.innerHTML = '<span>页面没打开完整，点一下重新加载就行。</span>' +
+      '<button type="button" style="margin-left:10px;background:#fff;color:#B4201F;border:0;border-radius:8px;padding:3px 10px;font:inherit;font-weight:600">重新加载</button>';
+    var btn = b.querySelector('button');
+    if (btn) btn.onclick = function () { location.reload(); };
+    console.warn('[MTW]', msg);
+  }
+  window.addEventListener('error', function (e) {
+    if (e && e.message) warn(e.message);
+  }, true);
+  window.addEventListener('load', function () {
+    setTimeout(function () { if (!window.MTW) warn('脚本没有加载成功（文件路径不对，或没有上传 js 文件夹）'); }, 2500);
+  });
+})();
+</script>
+
+<!-- ================= 图标 ================= -->
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10.5V20h12v-9.5"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-sofa" viewBox="0 0 24 24"><path d="M5 12V9a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/><path d="M3 13a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="M4 8.5 12 13l8-4.5"/><path d="M12 13v7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 1.8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.2M12 18.3v2.2M4.8 7.8l1.9 1.1M17.3 15.1l1.9 1.1M4.8 16.2l1.9-1.1M17.3 8.9l1.9-1.1"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.5 2.5 0 0 0-3.5-3.5L4 16v4z"/><path d="m14 6 3.5 3.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6.5 7l.8 12h9.4l.8-12"/><path d="M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5A2.5 2.5 0 0 1 4 20.5z"/><path d="M8 7.5h7M8 11h5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9l5.7 1.8L13.8 13 12 18.5 10.2 13 4.5 10.8 10.2 9z"/><path d="M18.5 4v3M17 5.5h3"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></symbol>
+  <symbol id="i-ul" viewBox="0 0 24 24"><path d="M12 16V5M8 9l4-4 4 4M5 19h14"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6-5.6 6-10a6 6 0 1 0-12 0c0 4.4 6 10 6 10z"/><circle cx="12" cy="11" r="2.2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="6" height="6" rx="1.8"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.8"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.8"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.8"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 6 4 10l4 4"/><path d="M4 10h9a5 5 0 0 1 5 5v2"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m16 6 4 4-4 4"/><path d="M20 10h-9a5 5 0 0 0-5 5v2"/></symbol>
+  <symbol id="i-spark2" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3.4"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <!-- ================= 侧栏 ================= -->
+  <aside class="sidebar">
+    <a class="brand" href="#/home">
+      <span class="brand-mark">
+        <svg viewBox="0 0 40 40"><circle cx="20" cy="23" r="13" fill="#B4201F"/><circle cx="16" cy="20" r="3.4" fill="#fff" opacity=".35"/><path d="M20 10c2.6-4.4 6.8-5 8.6-4.2-.6 3.4-3.4 6-6 6.6z" fill="#0E9B7E"/><path d="M20 10c-1-2.6-3-4-5-4.4.2 2.6 1.8 4.4 3.4 5.2z" fill="#0A7A63"/></svg>
+      </span>
+      <span class="brand-text"><b>My Tomato</b><i>World</i></span>
+    </a>
+
+    <nav class="nav" id="nav">
+      <a href="#/home" data-nav="home"><svg><use href="#i-home"/></svg><span>首页</span></a>
+      <a href="#/space" data-nav="space"><svg><use href="#i-sofa"/></svg><span>我的空间</span></a>
+      <a href="#/items" data-nav="items"><svg><use href="#i-box"/></svg><span>我的物品</span></a>
+      <a href="#/plans" data-nav="plans"><svg><use href="#i-check"/></svg><span>计划</span></a>
+      <a href="#/calendar" data-nav="calendar"><svg><use href="#i-cal"/></svg><span>日历</span></a>
+      <a href="#/timeline" data-nav="timeline"><svg><use href="#i-time"/></svg><span>时间轴</span></a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <a href="#/settings" data-nav="settings" class="side-link"><svg><use href="#i-gear"/></svg><span>设置与备份</span></a>
+      <div class="storage-chip" id="storageChip">本地存储</div>
+    </div>
+  </aside>
+
+  <!-- ================= 主区 ================= -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="pageTitle">今天</h1>
+        <p id="pageSub"></p>
+      </div>
+      <div class="topbar-actions">
+        <button class="searchbtn" id="searchBtn">
+          <svg><use href="#i-search"/></svg><span>搜索物品、位置、事件</span><kbd>Ctrl K</kbd>
+        </button>
+        <button class="iconbtn" id="manualBtn" title="使用手册">
+          <svg><use href="#i-book"/></svg>
+        </button>
+        <button class="iconbtn" id="bellBtn" title="提醒">
+          <svg><use href="#i-bell"/></svg><i class="dot" id="bellDot" hidden></i>
+        </button>
+        <button class="avatar" id="avatarBtn" title="个人设置">🍅</button>
+      </div>
+    </header>
+
+    <div class="view" id="view"></div>
+  </main>
+</div>
+
+<!-- ================= 移动端底栏 ================= -->
+<nav class="tabbar" id="tabbar">
+  <a href="#/home" data-nav="home"><svg><use href="#i-home"/></svg><span>首页</span></a>
+  <a href="#/space" data-nav="space"><svg><use href="#i-sofa"/></svg><span>空间</span></a>
+  <a href="#/items" data-nav="items"><svg><use href="#i-box"/></svg><span>物品</span></a>
+  <a href="#/plans" data-nav="plans"><svg><use href="#i-check"/></svg><span>计划</span></a>
+  <button type="button" data-nav="more" id="moreTab"><svg><use href="#i-more"/></svg><span>更多</span></button>
+</nav>
+
+<!-- ================= 全局新建 ================= -->
+<button class="fab" id="fab" aria-label="快速记录">
+  <svg><use href="#i-plus"/></svg>
+</button>
+<div class="fab-menu" id="fabMenu" hidden>
+  <button data-quick="item"><span class="qm">📦</span><span>记一件物品</span></button>
+  <button data-quick="todo"><span class="qm">✅</span><span>记一件待办</span></button>
+  <button data-quick="anniv"><span class="qm">🎂</span><span>加一个纪念日</span></button>
+  <button data-quick="event"><span class="qm">🌱</span><span>记一段人生</span></button>
+</div>
+
+<!-- ================= 搜索面板 ================= -->
+<div class="search-overlay" id="searchOverlay" hidden>
+  <div class="search-panel">
+    <div class="search-input">
+      <svg><use href="#i-search"/></svg>
+      <input id="searchInput" placeholder="找找你的东西……" autocomplete="off" />
+      <button class="iconbtn small" id="searchClose"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="search-hint" id="searchHint">试试「身份证」「充电器」，或按 ↑↓ 选择</div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<div id="overlay" class="overlay" hidden></div>
+<div id="toast" class="toast-wrap"></div>
+
+<script src="js/core.js"></script>
+<script src="js/model.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/room.js"></script>
+<script src="js/manual.js"></script>
+<script src="js/views/home.js"></script>
+<script src="js/views/space.js"></script>
+<script src="js/views/items.js"></script>
+<script src="js/views/plans.js"></script>
+<script src="js/views/calendar.js"></script>
+<script src="js/views/timeline.js"></script>
+<script src="js/views/settings.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
