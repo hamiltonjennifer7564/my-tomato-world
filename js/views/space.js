@@ -618,6 +618,8 @@
         '<div class="shelf-layout-tools"><span>收纳格</span>' +
         '<button type="button" data-shelf-step="levels:-1" aria-label="减少一层">−</button><b>' + shelfLevels + ' 层</b><button type="button" data-shelf-step="levels:1" aria-label="增加一层">＋</button>' +
         '<button type="button" data-shelf-step="columns:-1" aria-label="减少一格">−</button><b>' + shelfColumns + ' 格</b><button type="button" data-shelf-step="columns:1" aria-label="增加一格">＋</button></div>' : '') +
+        (!isStorageSpace && !rooms.length ? '<div class="shelf-layout-tools plan-size-tools"><span>画布大小</span>' +
+        '<button type="button" data-plan-step="-1" aria-label="画布变小">−</button><button type="button" data-plan-step="1" aria-label="画布变大">＋</button></div>' : '') +
         '</div>'
       : '';
 
@@ -680,7 +682,7 @@
       presetBar +
       (isHome ? '' : trayHTML) +
       '<div class="plan-scroll' + (isStorageSpace ? ' storage-scroll' : '') + '">' + planHTML(sp, rooms, loose) + '</div>' +
-      '<div class="plan-hint">← 左右滑动看整个户型 →</div>' +
+      (isHome ? '<div class="plan-hint">← 左右滑动看整个户型 →</div>' : '') +
       usageRows(sp) +
 
       (isHome ? '' :
@@ -729,6 +731,23 @@
 
     const planEl = root.querySelector('#plan');
     const paletteEl = root.querySelector('#palette');
+
+    /* 房间画布（第二级）：画布大小步进——高度存 gridRows，手机端 CSS 按 --plan-h 呈现并封顶 */
+    if (!isHome && !isStorageSpace && planEl && planEl.classList.contains('canvas')) {
+      const applyPlanH = () => {
+        const r = util.clamp(Number(sp.gridRows) || 14, 6, 24);
+        planEl.style.setProperty('--plan-h', Math.round(r * 30) + 'px');
+      };
+      applyPlanH();
+      root.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-plan-step]');
+        if (!b) return;
+        const r = util.clamp((Number(sp.gridRows) || 14) + Number(b.dataset.planStep) * 2, 6, 24);
+        sp.gridRows = r;
+        store.upsert('spaces', Object.assign({}, sp, { gridRows: r }));
+        applyPlanH();
+      }, { signal: ctx.signal });
+    }
 
     /* 把自动排出来的格子写回数据，撤销才准 */
     if (canDraw && rooms.length) {
