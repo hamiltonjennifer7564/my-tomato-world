@@ -3306,3 +3306,14 @@ body{overflow-x:clip}
   }
   .plan-size-tools{margin-left:auto}
 }
+
+/* ============================================================
+   Canvas v44 · 「画布大小」步进只在手机端显示（Muse）
+   v43 回归发现：步进按钮在桌面端也露出来，但高度规则只在
+   手机端生效，桌面点它没反应、容易误会是坏的。改为桌面
+   隐藏、手机端才显示。
+   ============================================================ */
+.plan-size-tools{display:none}
+@media(max-width:860px){
+  .plan-size-tools{display:flex}
+}
