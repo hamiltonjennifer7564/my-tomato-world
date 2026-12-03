@@ -3262,3 +3262,25 @@ body{overflow-x:clip}
   .storage-wrap .fold-panel{flex:none;margin-top:8px}
   .storage-wrap details.fold-panel[open]{flex:0 1 auto;overflow-y:auto;max-height:42%;-webkit-overflow-scrolling:touch}
 }
+
+/* ============================================================
+   Canvas v42 · 手机一屏修正（Muse，据小方真机截图）
+   v41 的问题：工具条单行横滑，「＋放物品」被挤出屏幕右沿；
+   快捷条的「自定义」也被切半；折叠清单展开时挤压画布。
+   本轮：工具条改为可换行的紧凑两行、两个主按钮等宽全显；
+   快捷条标签改到上方、芯片可换行全显；标题副行隐藏省高；
+   折叠清单已移到 .storage-wrap 之外（JS 配合），画布高度
+   不再被清单展开挤压。
+   ============================================================ */
+@media(max-width:860px){
+  .storage-wrap .plan-titlebar>.sub{display:none}
+  .storage-wrap .board-bar{flex-wrap:wrap;overflow:visible}
+  .storage-wrap .board-bar .canvas-actions{display:flex;flex:1 1 150px;gap:6px}
+  .storage-wrap .board-bar .canvas-actions .btn{flex:1 1 0;padding:7px 4px;font-size:12.5px;white-space:nowrap;margin-left:0}
+  .storage-wrap .board-bar .view-tabs .vt{padding:6px 12px}
+  .storage-wrap .board-bar .shelf-layout-tools{margin-left:auto}
+  .storage-wrap .reco-group{display:block}
+  .storage-wrap .reco-group .reco-lb{display:block;padding:0;margin-bottom:4px;font-size:10.5px}
+  .storage-wrap .reco-list{flex-wrap:wrap;overflow:visible;padding:0}
+  .storage-wrap .reco-list .reco{min-height:30px;padding:5px 9px}
+}
