@@ -3284,3 +3284,25 @@ body{overflow-x:clip}
   .storage-wrap .reco-list{flex-wrap:wrap;overflow:visible;padding:0}
   .storage-wrap .reco-list .reco{min-height:30px;padding:5px 9px}
 }
+
+/* ============================================================
+   Canvas v43 · 第二级房间画布贴合屏幕（Muse，据小方真机截图）
+   问题：宿舍页画布竖版比例 9/14，在手机上高约 560px、又能
+   左右划动，家具块挤在上半截、下面一大片空。
+   改法（仅手机）：画布宽度锁定为屏幕宽、禁止横向滚动与
+   横向手势；高度由「画布大小」步进控制（--plan-h，存
+   gridRows），并用 62dvh 封顶、240px 保底，怎么调都不会
+   超出手机屏幕。另外修掉 v42 遗留：收纳页画布下误显的
+   「左右滑动看整个户型」提示行（JS 已改为仅首页渲染）。
+   ============================================================ */
+@media(max-width:860px){
+  .plan-scroll:not(.storage-scroll){overflow:hidden}
+  .plan-scroll:not(.storage-scroll) .plan.canvas{
+    touch-action:pan-y;
+    aspect-ratio:auto!important;
+    height:var(--plan-h,52dvh);
+    min-height:240px;
+    max-height:62dvh;
+  }
+  .plan-size-tools{margin-left:auto}
+}
