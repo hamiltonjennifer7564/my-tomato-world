@@ -27,9 +27,8 @@
       view(root, r.args || [], { signal: ctrl.signal, query: r.query || {}, focus: (r.query || {}).focus || '' });
     } catch (e) {
       console.error(e);
-      root.innerHTML = '<div class="empty"><div class="big">🍅</div>这一段没能显示出来，别的都还在。<br>' +
-        '<button class="btn soft" style="margin-top:12px" onclick="location.reload()">重新加载</button> ' +
-        '<a class="btn ghost" style="margin-top:12px" href="#/home">回首页</a></div>';
+      root.innerHTML = '<div class="empty"><div class="big">🍅</div>当前页面暂时没能显示，数据还在本地，位置也会保留。<br>' +
+        '<button class="btn soft" style="margin-top:12px" onclick="location.reload()">重新打开当前页</button></div>';
     }
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
     if (MTW._scrollTo) {
