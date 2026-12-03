@@ -2919,3 +2919,101 @@ body{overflow-x:clip}
   }
   .shelf-front{height:12px;box-shadow:0 14px 18px rgba(74,63,47,.31)!important}
 }
+
+/* ============================================================
+   Canvas v36 · 纵深三轮 · 浅木实景风（Muse，按用户参考图调校）
+   参考图（浅木三层柜 / 实景衣柜）的纵深来自三件事：
+   1) 木色本身有明暗范围：柜外亮、柜内深，五个面拉开色阶；
+   2) 每块层板都在它下方的背板上投一条明确的影带；
+   3) 柜内四角有环境遮蔽（角落收暗），不是均匀亮。
+   本轮把 v32 的近白色换成浅橡木色，影带与角暗按实景加强；
+   木纹只用极淡的竖纹，不抢物品。
+   ============================================================ */
+.plan.storage-3d,
+.plan.storage-3d.skin-cabinet,.plan.storage-3d.skin-bookshelf,.plan.storage-3d.skin-wardrobe,
+.plan.storage-3d.skin-shoerack,.plan.storage-3d.skin-fridge,.plan.storage-3d.skin-dresser,
+.plan.storage-3d.skin-desk,.plan.storage-3d.skin-storage{
+  --storage-frame:#C99F6B;--storage-shelf:#E3C491;
+  background:linear-gradient(180deg,#EFDDBE,#E7CFA3)!important;
+  border-color:#D9B57F!important;
+  box-shadow:0 14px 30px rgba(96,64,30,.16),inset 0 0 0 1px rgba(255,248,232,.75)!important;
+}
+/* 外框：比柜内亮一档的浅木，顶部受光 */
+.shelf-frame{
+  border-color:#E2C48F!important;
+  box-shadow:inset 0 2px 0 rgba(255,250,238,.9),inset 0 16px 24px rgba(96,64,30,.16),0 8px 18px rgba(96,64,30,.14)!important;
+}
+/* 背板：木色打底 + 极淡竖纹；顶部是层板/顶板投下的影带，越往下越亮；
+   左右角收暗（右更暗），底部接地板反光 */
+.shelf-back{
+  background:
+    linear-gradient(180deg,rgba(84,54,26,.48) 0%,rgba(84,54,26,.20) 30%,rgba(84,54,26,0) 52%),
+    linear-gradient(0deg,rgba(255,240,214,.55) 0%,rgba(255,240,214,0) 26%),
+    linear-gradient(90deg,rgba(84,54,26,.16) 0%,rgba(84,54,26,0) 15%,rgba(84,54,26,0) 84%,rgba(84,54,26,.30) 100%),
+    repeating-linear-gradient(90deg,rgba(122,82,40,.05) 0 2px,transparent 2px 9px),
+    linear-gradient(180deg,#C79F68 0%,#D8B57F 58%,#DFC08C 100%)!important;
+  box-shadow:
+    inset 0 20px 26px rgba(84,54,26,.30),
+    inset 16px 0 22px rgba(84,54,26,.12),
+    inset -16px 0 22px rgba(84,54,26,.22),
+    inset 0 -14px 18px rgba(84,54,26,.16)!important;
+}
+/* 背板底部 = 地板面：亮木色 + 前沿高光线 */
+.shelf-back::after{
+  background:linear-gradient(180deg,rgba(255,246,224,.98) 0%,#F0D9A9 36%,#E4C48C 100%);
+  border-top:1px solid rgba(255,250,236,.95);
+  box-shadow:0 -8px 14px rgba(84,54,26,.18);
+}
+/* 顶面（天花板下表面）：深木色，全场最暗的横面 */
+.shelf-top{
+  background:linear-gradient(180deg,#96683C 0%,#AC7C46 70%,#BC8F55 100%)!important;
+  border-color:#8A5E33!important;
+  box-shadow:inset 0 -3px 6px rgba(255,240,214,.35),0 14px 20px rgba(84,54,26,.34)!important;
+}
+/* 层板面：受光的浅木，往里收暗 */
+.shelf-floor{
+  background:linear-gradient(180deg,#D9B57F 0%,#EFD3A0 48%,#F7E3B8 100%)!important;
+  border-color:#C49A5E!important;border-top-color:#FFF6DE!important;
+  box-shadow:inset 0 9px 13px rgba(84,54,26,.18),inset 0 -2px 3px rgba(255,248,230,.9)!important;
+}
+/* 侧墙：左墙受光浅木、右墙背光深一档 */
+.shelf-side-left{
+  background:linear-gradient(90deg,#EFD6A8,#DFBE87)!important;
+  box-shadow:inset -8px 0 12px rgba(84,54,26,.14)!important;
+}
+.shelf-side-right{
+  background:linear-gradient(90deg,#C69C60,#AE8148)!important;
+  box-shadow:inset 10px 0 14px rgba(84,54,26,.26)!important;
+}
+/* 板前沿：木板正面的色，底边压一条深线，投影明确落到下一格 */
+.shelf-front{
+  border-color:#B0824A!important;border-top:1px solid #FFEFCB!important;
+  background:linear-gradient(180deg,#E8CC97 0%,#D3AC72 52%,#B0824A 100%)!important;
+  box-shadow:0 14px 18px rgba(84,54,26,.34)!important;
+}
+/* 物品：暖色接触影，压得住、沉得下 */
+.plan.storage-3d .ichip{
+  box-shadow:0 12px 18px rgba(84,54,26,.26),0 3px 5px rgba(84,54,26,.20)!important;
+}
+.plan.storage-3d .ichip::after{
+  background:radial-gradient(50% 50% at 50% 50%,rgba(84,54,26,.42),rgba(84,54,26,0) 68%);
+}
+.plan.storage-3d .ichip .ic-ph{filter:drop-shadow(0 5px 4px rgba(84,54,26,.30))}
+/* 手机端：影带和角暗再深一档，小屏也读得出 */
+@media(max-width:720px){
+  .shelf-back{
+    background:
+      linear-gradient(180deg,rgba(84,54,26,.55) 0%,rgba(84,54,26,.24) 30%,rgba(84,54,26,0) 52%),
+      linear-gradient(0deg,rgba(255,240,214,.60) 0%,rgba(255,240,214,0) 26%),
+      linear-gradient(90deg,rgba(84,54,26,.19) 0%,rgba(84,54,26,0) 15%,rgba(84,54,26,0) 82%,rgba(84,54,26,.36) 100%),
+      repeating-linear-gradient(90deg,rgba(122,82,40,.05) 0 2px,transparent 2px 9px),
+      linear-gradient(180deg,#C79F68 0%,#D8B57F 58%,#DFC08C 100%)!important;
+    box-shadow:
+      inset 0 22px 28px rgba(84,54,26,.36),
+      inset 14px 0 20px rgba(84,54,26,.15),
+      inset -14px 0 20px rgba(84,54,26,.27),
+      inset 0 -14px 18px rgba(84,54,26,.19)!important;
+  }
+  .shelf-front{box-shadow:0 15px 19px rgba(84,54,26,.40)!important}
+  .plan.storage-3d .ichip{box-shadow:0 13px 19px rgba(84,54,26,.30),0 3px 6px rgba(84,54,26,.23)!important}
+}
