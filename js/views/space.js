@@ -83,6 +83,25 @@
     return [];
   }
 
+  const QUICK_PRESET_KEY = 'mtw.canvas.quickPresets.v1';
+  const QUICK_ICONS = ['📦', '🧺', '🗃️', '🗄️', '🧳', '🧴', '👕', '👖', '🧥', '🧣', '🧢', '👟', '📚', '✏️', '🔌', '🎧', '🪴', '🧸', '🧼', '🧹', '🍱', '🧦'];
+  const COMMON_STORAGE = [['收纳盒', '🗃️'], ['抽屉', '🗄️'], ['收纳篮', '🧺']];
+  const STORAGE_WORD = /收纳|抽屉|鞋盒|盒子|盒|箱|篮|柜|袋/;
+  function readQuickPresets() {
+    try {
+      const data = JSON.parse(localStorage.getItem(QUICK_PRESET_KEY) || '[]');
+      return Array.isArray(data) ? data.filter((x) => x && (x.type === 'item' || x.type === 'storage') && typeof x.name === 'string' && x.name.trim()) : [];
+    } catch (e) { return []; }
+  }
+  function writeQuickPresets(data) {
+    try { localStorage.setItem(QUICK_PRESET_KEY, JSON.stringify(data)); return true; }
+    catch (e) { ui.toast('浏览器没有保存自定义快捷项，请检查本地存储空间'); return false; }
+  }
+  function quickIcon(name, fallback) {
+    const known = { 衣服: '👕', 裤子: '👖', 外套: '🧥', 围巾: '🧣', 帽子: '🧢', 鞋子: '👟', 书: '📚', 笔: '✏️', 收纳盒: '🗃️', 抽屉: '🗄️', 收纳篮: '🧺', 收纳箱: '🧳' };
+    return fallback || known[name] || util.emojiOf(name) || '📦';
+  }
+
 
   /* ---------------- 单元格 ↔ 数据 ---------------- */
   const key = (x, y) => x + ',' + y;
@@ -408,15 +427,24 @@
 
     const theView = sp.activeView || 'front';
     const myItems = model.itemsIn(sp.id, false).filter((it) => (it.view || 'front') === theView);
+    const isStorage = model.spaceDepth(sp.id) >= 2;
     const depthItems = myItems.slice().sort((a, b) => (Number(a.z) || 0) - (Number(b.z) || 0));
+    const itemLayout = depthItems.map((it, i) => ({
+      it, w: it.w || 16, h: it.h || 13,
+      x: util.clamp(it.x != null ? it.x : 12 + (i % 4) * 22, (it.w || 16) / 2, 100 - (it.w || 16) / 2),
+      y: util.clamp(it.y != null ? it.y : 22 + Math.floor(i / 4) * 26, (it.h || 13) / 2, 100 - (it.h || 13) / 2),
+    }));
+    const overlaps = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) * 0.48 && Math.abs(a.y - b.y) < (a.h + b.h) * 0.48;
     const itemsHTML = depthItems.map((it, i) => {
+      const base = itemLayout[i];
       const has = it.x != null && it.y != null;
-      const w = it.w || 16, h = it.h || 13;
-      const rear = Math.min(7, depthItems.length - i - 1);
-      const x = util.clamp((has ? it.x : 12 + (i % 4) * 22) - rear * 0.45, w / 2, 100 - w / 2);
-      const y = util.clamp((has ? it.y : 22 + Math.floor(i / 4) * 26) - rear * 0.55, h / 2, 100 - h / 2);
+      const w = base.w, h = base.h;
+      // 只给真实重叠的后层物品错位，给每张卡片留下可点的露出区域。
+      const rear = isStorage ? Math.min(7, itemLayout.slice(i + 1).filter((other) => overlaps(base, other)).length) : 0;
+      const x = util.clamp(base.x - rear * 1.7, w / 2, 100 - w / 2);
+      const y = util.clamp(base.y - rear * 1.4, h / 2, 100 - h / 2);
       return '<button class="ichip' + (has ? '' : ' auto') + '" data-ichip="' + it.id + '"' +
-        ' style="left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%;z-index:' + (i + 12) + ';--back-x:-' + (rear * 3) + 'px;--back-y:-' + (rear * 2) + 'px;--back-z:-' + (rear * 6) + 'px"' +
+        ' style="left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%;z-index:' + (i + 12) + ';--back-x:-' + (rear * 12) + 'px;--back-y:-' + (rear * 10) + 'px;--back-z:-' + (rear * 6) + 'px;--rear-opacity:' + (1 - rear * 0.045).toFixed(3) + ';--rear-shadow:' + (0.18 - rear * 0.012).toFixed(3) + '"' +
         ' title="' + esc(it.name) + '">' +
         '<span class="ic-ph">' + (it.photo ? '<img src="' + it.photo + '" alt="">' : esc(it.emoji || util.emojiOf(it.name))) + '</span>' +
         '<span class="ic-nm">' + esc(it.name) + '</span>' +
@@ -433,7 +461,6 @@
 
     const portrait = sp.orient === 'v';
     const ratio = portrait ? '9/14' : '16/9';
-    const isStorage = model.spaceDepth(sp.id) >= 2;
     const grid = sp.shelfGrid || { levels: 1, columns: 1 };
     const levels = util.clamp(Number(grid.levels) || 1, 1, 6);
     const columns = util.clamp(Number(grid.columns) || 1, 1, 6);
@@ -461,7 +488,7 @@
       (furnAll.length || myItems.length || divs.length
         ? furnHTML + itemsHTML
         : '<div class="canvas-tip">这块还空着。<br>点「＋ 放东西」把物品摆进来，或者加一块隔断。</div>') +
-      '<div class="plan-empty" data-planempty="1"><span>＋</span>' + (sp.parentId ? '点空白处：放东西' : '点空白处：加房间') + '</div>' +
+      '<div class="plan-empty" data-planempty="1"><span>＋</span>' + (sp.parentId ? '使用上方「放收纳 / 放物品」按钮' : '点空白处：加房间') + '</div>' +
       '</div>';
   }
 
@@ -540,11 +567,25 @@
     const VN = { front: '正面', left: '左侧', right: '右侧' };
     const recoRow = (x) => {
       const list = recommendFor(x);
-      if (!list.length) return '';
-      return '<div class="reco-row">' +
-        '<span class="reco-lb">常放的</span>' +
-        list.map((n) => '<button class="reco" data-reco="' + esc(n) + '">' + esc(n) + '</button>').join('') +
-        '</div>';
+      const itemDefaults = list.filter((n) => !STORAGE_WORD.test(n));
+      if (!itemDefaults.length) itemDefaults.push('衣服', '书籍', '日用品');
+      const storageDefaults = COMMON_STORAGE.map((x) => x[0]);
+      list.filter((n) => STORAGE_WORD.test(n)).forEach((n) => { if (!storageDefaults.includes(n)) storageDefaults.push(n); });
+      const custom = readQuickPresets();
+      const group = (title, names, type) => {
+        const customRows = custom.filter((p) => p.type === type);
+        const buttons = names.map((n) => {
+          const icon = quickIcon(n, (COMMON_STORAGE.find((x) => x[0] === n) || [])[1]);
+          return '<button class="reco" data-quick-' + (type === 'item' ? 'item' : 'storage') + '="' + esc(n) + '" data-icon="' + esc(icon) + '"><span class="reco-ic">' + esc(icon) + '</span><span>' + esc(n) + '</span></button>';
+        }).join('') + customRows.map((p) =>
+          '<button class="reco" data-quick-' + (type === 'item' ? 'item' : 'storage') + '="' + esc(p.name.trim()) + '" data-icon="' + esc(p.icon || '📦') + '"><span class="reco-ic">' + esc(p.icon || '📦') + '</span><span>' + esc(p.name.trim()) + '</span></button>'
+        ).join('');
+        return '<div class="reco-group"><span class="reco-lb">' + title + '</span><div class="reco-list">' + buttons +
+          '<button class="reco reco-custom" data-custom-quick="' + type + '">＋ 自定义</button></div></div>';
+      };
+      return '<section class="quick-presets" aria-label="常用快捷项">' +
+        group('常放物品', itemDefaults, 'item') + group('常用收纳', storageDefaults, 'storage') +
+        '</section>';
     };
 
     const boardBar = !isHome
@@ -553,7 +594,8 @@
         views.map((v) => '<button class="vt' + ((sp.activeView || 'front') === v ? ' on' : '') + '" data-view="' + v + '">' + (VN[v] || v) + '</button>').join('') +
         (views.length < 3 ? '<button class="vt add" data-addview="1" title="加一个侧视图">＋</button>' : '') +
         '</div>' : '<span class="board-level">房间平面 · 点家具进入</span>') +
-        '<button class="btn primary sm" data-add-here="' + sp.id + '">＋ 放东西</button>' +
+        '<div class="canvas-actions"><button class="btn soft sm" data-add-storage="' + sp.id + '">＋ 放收纳</button>' +
+        '<button class="btn primary sm" data-add-here="' + sp.id + '">＋ 放物品</button></div>' +
         (isStorageSpace ? '<button class="btn ghost sm" data-orient="1" title="横版 / 竖版">' + (sp.orient === 'v' ? '竖版' : '横版') + '</button>' +
         '<div class="shelf-layout-tools"><span>收纳格</span>' +
         '<button type="button" data-shelf-step="levels:-1" aria-label="减少一层">−</button><b>' + shelfLevels + ' 层</b><button type="button" data-shelf-step="levels:1" aria-label="增加一层">＋</button>' +
@@ -561,7 +603,7 @@
         '</div>'
       : '';
 
-    const showPresets = sp.type !== 'furniture';   // 家具里放物品，不再加家具
+    const showPresets = !isStorageSpace && sp.type !== 'furniture';   // 收纳画布用统一的「放收纳」入口，不再混入家具快捷条
     const presetBar = !isHome && showPresets
       ? '<div class="preset-bar" id="presetBar">' +
         '<div class="pb-h"><b>拖一件家具到下面的白板上</b><span>拖不动就直接点一下</span></div>' +
@@ -587,7 +629,7 @@
       '      <button class="btn ghost icon-only" data-undo="1" title="撤销 (Ctrl+Z)" aria-label="撤销">' + util.icon('undo') + '</button>' +
       '      <button class="btn ghost icon-only" data-redo="1" title="重做 (Ctrl+Shift+Z)" aria-label="重做">' + util.icon('redo') + '</button>' +
       '    </span>' +
-      '    <button class="btn ghost" data-add-child="' + sp.id + '">' + util.icon('plus') + '添加空间</button>' +
+      (isHome ? '    <button class="btn ghost" data-add-child="' + sp.id + '">' + util.icon('plus') + '添加空间</button>' : '') +
       (isHome
         ? '    <button class="btn ghost" data-edit-plan="1">' + util.icon('edit') + '编辑平面图</button>' +
           '    <button class="btn ghost" data-floor="' + sp.id + '">' + util.icon('pin') + (hasBg ? '换平面图' : '上传平面图') + '</button>' +
@@ -720,7 +762,15 @@
     /* ---------- 点击 ---------- */
     root.addEventListener('click', async (e) => {
       if (root.dataset.dragged === '1') return;
+      const canvasItem = e.target.closest('[data-ichip]');
+      if (canvasItem) {
+        e.stopPropagation();
+        if (e.target.closest('[data-rsz]')) return;
+        if (!MTW._carry) ui.itemDetail(canvasItem.dataset.ichip);
+        return;
+      }
       if (e.target.closest('[data-add-child]')) return MTW.actions.addSpace(sp.id);
+      if (e.target.closest('[data-add-storage]')) return MTW.actions.addSpace(sp.id, { type: 'container' });
       if (e.target.closest('[data-floor]')) return MTW.room.uploadFloorplan(sp.id);
       if (e.target.closest('[data-photo]')) return MTW.room.openWizard(sp.id);
       if (e.target.closest('[data-add-item]')) return ui.itemForm({ presetSpaceId: sp.id, onDone: () => MTW.render() });
@@ -781,6 +831,12 @@
         return store.upsert('spaces', nv).then(() => MTW.render());
       }
       if (e.target.closest('[data-add-here]')) return addItemHere();
+      const customQuick = e.target.closest('[data-custom-quick]');
+      if (customQuick) return openCustomQuickPreset(customQuick.dataset.customQuick);
+      const quickItem = e.target.closest('[data-quick-item]');
+      if (quickItem) return addQuickItem(quickItem.dataset.quickItem, quickItem.dataset.icon || '📦');
+      const quickStorage = e.target.closest('[data-quick-storage]');
+      if (quickStorage) return addQuickStorage(quickStorage.dataset.quickStorage, quickStorage.dataset.icon || '📦');
       const shelfStep = e.target.closest('[data-shelf-step]');
       if (shelfStep) {
         const [key, delta] = shelfStep.dataset.shelfStep.split(':');
@@ -802,12 +858,6 @@
         list.push({ id: 'dv' + Date.now().toString(36), dir: ad.dataset.adddiv, at: util.clamp(0.28 + n * 0.22, 0.1, 0.9) });
         return store.upsert('spaces', Object.assign({}, cur, { divs: list })).then(() => MTW.render());
       }
-      const rc = e.target.closest('[data-reco]');
-      if (rc) {
-        ui.itemForm({ presetSpaceId: sp.id, presetName: rc.dataset.reco, onDone: () => MTW.render() });
-        return;
-      }
-
       const f = e.target.closest('[data-furn]');
       if (f) {
         /* 平面图上的家具胶囊：浏览模式单击直达这个空间，不再先弹两层面板；
@@ -833,6 +883,7 @@
       }
       if (e.target.closest('[data-planempty]') || e.target === planEl) {
         if (isEditing()) return;
+        if (!isHome) return;
         return emptySheet();
       }
       const it = e.target.closest('[data-item]');
@@ -1299,8 +1350,6 @@
           el.style.left = x + '%'; el.style.top = y + '%';
         });
         const end = async () => {
-          if (hold) { clearTimeout(hold); hold = null; }
-          if (heldFired) { heldFired = false; return; }
           if (!drag) return;
           const d = drag; drag = null;
           el.classList.remove('active');
@@ -1325,7 +1374,6 @@
         if (grip) {
           let resize = null;
           grip.addEventListener('pointerdown', (ev) => {
-            if (hold) { clearTimeout(hold); hold = null; }
             const host = el.closest('.furnbox') || planEl;
             const hb = host.getBoundingClientRect(), eb = el.getBoundingClientRect();
             resize = { hb, sx: ev.clientX, sy: ev.clientY,
@@ -1371,6 +1419,51 @@
       });
     }
 
+    async function addQuickItem(name, icon) {
+      const suggested = model.classify(name);
+      const catId = suggested ? model.ensureCatPath(suggested.path) : '';
+      await model.saveItem({
+        name, emoji: icon, photo: '', catId, spaceId: sp.id, qty: 1, unit: '个',
+        freq: 'normal', scenes: [], notes: '', view: sp.activeView || 'front',
+      });
+      MTW.render();
+      ui.toast('已放入「' + name + '」');
+    }
+
+    async function addQuickStorage(name, icon) {
+      const child = model.addSpace(sp.id, name, 'container', icon);
+      await store.save('spaces');
+      location.hash = '#/space/' + child.id;
+    }
+
+    function openCustomQuickPreset(type) {
+      const label = type === 'item' ? '物品' : '收纳';
+      const options = QUICK_ICONS.map((ic) => '<option value="' + esc(ic) + '">' + esc(ic) + '</option>').join('');
+      ui.modal({
+        title: '自定义常用' + label,
+        body: '<div class="form-grid"><div class="field full"><label>名称 <span class="req">*</span></label>' +
+          '<input class="input" id="quick-name" maxlength="24" placeholder="例如：换季衣物"></div>' +
+          '<div class="field full"><label>选择图标</label><select class="select" id="quick-icon">' + options + '</select></div></div>',
+        actions: [{ label: '取消' }, { label: '保存快捷项', kind: 'primary', onClick: (close, rootEl) => {
+          const name = rootEl.querySelector('#quick-name').value.trim();
+          if (!name) { ui.toast('请先填写名称'); rootEl.querySelector('#quick-name').focus(); return; }
+          const saved = readQuickPresets();
+          const recommended = recommendFor(sp);
+          const defaults = type === 'item'
+            ? recommended.filter((n) => !STORAGE_WORD.test(n))
+            : COMMON_STORAGE.map((x) => x[0]).concat(recommended.filter((n) => STORAGE_WORD.test(n)));
+          if (type === 'item' && !defaults.length) defaults.push('衣服', '书籍', '日用品');
+          const duplicate = defaults.includes(name) || saved.some((p) => p.type === type && p.name.trim() === name);
+          if (duplicate) { ui.toast('这个快捷项已经存在'); return; }
+          saved.push({ type, name, icon: rootEl.querySelector('#quick-icon').value });
+          if (!writeQuickPresets(saved)) return;
+          close();
+          MTW.render();
+          ui.toast('已保存「' + name + '」');
+        } }],
+      });
+    }
+
     /* 拖动画布里的物品：按住拖 = 挪位置，双击 = 改大小，长按松手 = 小框 */
     function layerEdge(front) {
       const view = sp.activeView || 'front';
@@ -1410,7 +1503,23 @@
         let drag = null, press = null, peeked = null;
         let menuOpened = false, detailAt = 0;
 
-        const fireMenu = () => { press = null; menuOpened = true; itemMenu(id); };
+        const fireMenu = () => {
+          press = null; menuOpened = true; itemMenu(id);
+          setTimeout(() => { menuOpened = false; }, 700);
+        };
+        const openDetail = () => {
+          if (menuOpened || MTW._carry || Date.now() - detailAt < 450) return;
+          detailAt = Date.now();
+          ui.itemDetail(id);
+        };
+
+        /* 明确接管物品点击：避免落到画布空白、房间格或家具的导航处理上。 */
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (ev.target.closest('[data-rsz]') || root.dataset.dragged === '1') return;
+          ev.preventDefault();
+          openDetail();
+        });
 
         el.addEventListener('pointerdown', (ev) => {
           if (ev.button === 2) return;
@@ -1444,7 +1553,7 @@
             peeked = setRearPeek(el, ev.clientX, ev.clientY, drag.baseLayer, peeked);
           }
         });
-        const end = async () => {
+        const end = async (ev) => {
           if (press) { clearTimeout(press); press = null; }
           if (!drag) return;
           const d = drag; drag = null;
@@ -1452,14 +1561,9 @@
           if (peeked) peeked.classList.remove('revealed');
           peeked = null;
           if (!d.moved) {
-            /* 单击（几乎没移动）：直接打开物品详情/编辑，不必再去底部列表里找。
-               长按已经弹了小菜单、或手上正拿着别的物品时不重复打开；
-               双击的第二次点击会被 450ms 内的防抖挡住，避免抽屉叠两层 */
-            const wasMenu = menuOpened; menuOpened = false;
-            if (!wasMenu && !MTW._carry && Date.now() - detailAt > 450) {
-              detailAt = Date.now();
-              ui.itemDetail(id);
-            }
+            if (menuOpened) return;
+            const hit = ev && document.elementFromPoint(ev.clientX, ev.clientY);
+            if (!hit || hit === el || el.contains(hit)) openDetail();
             return;
           }
           root.dataset.dragged = '1';
@@ -1470,8 +1574,15 @@
           await store.upsert('items', Object.assign({}, it, { x: Math.round(d.x), y: Math.round(d.y), z }));
           el.style.zIndex = String(z);
         };
+        const cancel = () => {
+          if (press) { clearTimeout(press); press = null; }
+          drag = null;
+          el.classList.remove('active');
+          if (peeked) peeked.classList.remove('revealed');
+          peeked = null;
+        };
         el.addEventListener('pointerup', end);
-        el.addEventListener('pointercancel', end);
+        el.addEventListener('pointercancel', cancel);
         el.addEventListener('dblclick', (ev) => { ev.preventDefault(); });
 
         /* 右下角把手：上下/左右拖 = 直接改大小 */
@@ -1835,33 +1946,34 @@
     const o = opts || {};
     const parent = parentId ? model.space(parentId) : null;
     const parentDepth = parent ? model.spaceDepth(parent.id) : -1;
-    const childTypes = !parent
+    const availableTypes = !parent
       ? [['home', '家'], ['work', '公司'], ['dorm', '宿舍'], ['studio', '工作室'], ['other', '其他']]
       : parentDepth === 0
         ? [['room', '房间']]
         : parentDepth === 1
           ? [['furniture', '家具'], ['container', '收纳位']]
           : [['container', '收纳位'], ['furniture', '家具']];
+    const childTypes = o.type ? availableTypes.filter(([value]) => value === o.type) : availableTypes;
     const body =
       '<div class="modal-sub">' + (parent ? '在「' + esc(parent.name) + '」里新建' : '新建一个地点，比如「我的家」「宿舍」') + '</div>' +
       '<div class="form-grid">' +
-      '<div class="field full"><label>名称</label><input class="input" id="ns-name" placeholder="例如：卧室 / 鞋柜 / 我的家"></div>' +
+      '<div class="field full"><label>名称</label><input class="input" id="ns-name" placeholder="' + (o.type === 'container' ? '例如：抽屉 / 收纳盒 / 上层隔板' : '例如：卧室 / 鞋柜 / 我的家') + '"></div>' +
       '<div class="field"><label>类型</label><select class="select" id="ns-type">' +
       childTypes.map(([v, l]) =>
         '<option value="' + v + '">' + l + '</option>').join('') +
       '</select></div>' +
-      '<div class="field"><label>图标</label><input class="input" id="ns-icon" placeholder="🪑" value="' + (parent ? '📦' : '🏠') + '"></div>' +
+      '<div class="field"><label>图标</label><input class="input" id="ns-icon" placeholder="🪑" value="' + (o.icon || (parent ? '📦' : '🏠')) + '"></div>' +
       '</div>';
     ui.modal({
-      title: parent ? '新建子空间' : '新建一个地点',
+      title: parent ? (o.type === 'container' ? '添加收纳容器' : '新建子空间') : '新建一个地点',
       body,
       actions: [
         { label: '取消' },
         {
-          label: '创建', kind: 'primary', onClick: async (close, r) => {
+          label: o.type === 'container' ? '创建收纳' : '创建', kind: 'primary', onClick: async (close, r) => {
             const name = r.querySelector('#ns-name').value.trim();
             if (!name) return ui.toast('给它起个名字');
-            const typeVal = r.querySelector('#ns-type').value;
+            const typeVal = o.type || r.querySelector('#ns-type').value;
             let iconVal = r.querySelector('#ns-icon').value.trim();
             /* 新建地点时图标没改过（还是默认 🏠）：按地点类型换成对应图标，
                类型本身存进已有的 type 字段，老数据读法不变 */
