@@ -3017,3 +3017,142 @@ body{overflow-x:clip}
   .shelf-front{box-shadow:0 15px 19px rgba(84,54,26,.40)!important}
   .plan.storage-3d .ichip{box-shadow:0 13px 19px rgba(84,54,26,.30),0 3px 6px rgba(84,54,26,.23)!important}
 }
+
+/* ============================================================
+   Canvas v37 · 纵深四轮 · 校准（Muse）
+   v36 验收意见：背板过深偏黄、竖纹显脏像壁纸、影带边缘太糊、
+   层板像亮横条没有暗底面、右侧墙深得生硬。本轮逐条校准：
+   背板提亮回浅橡木、去掉竖纹、影带收紧出硬芯、
+   层板前沿补暗底边、右侧墙往回收一档。
+   ============================================================ */
+.shelf-back{
+  background:
+    linear-gradient(180deg,rgba(84,54,26,.40) 0%,rgba(84,54,26,.34) 10%,rgba(84,54,26,.14) 30%,rgba(84,54,26,0) 50%),
+    linear-gradient(0deg,rgba(255,240,214,.55) 0%,rgba(255,240,214,0) 26%),
+    linear-gradient(90deg,rgba(84,54,26,.12) 0%,rgba(84,54,26,0) 15%,rgba(84,54,26,0) 85%,rgba(84,54,26,.22) 100%),
+    linear-gradient(180deg,#DDBE90 0%,#E7CD9F 58%,#EDD3A4 100%)!important;
+  box-shadow:
+    inset 0 18px 24px rgba(84,54,26,.24),
+    inset 15px 0 21px rgba(84,54,26,.09),
+    inset -15px 0 21px rgba(84,54,26,.16),
+    inset 0 -13px 17px rgba(84,54,26,.12)!important;
+}
+.shelf-side-right{
+  background:linear-gradient(90deg,#D8B57E,#C8A061)!important;
+  box-shadow:inset 9px 0 13px rgba(84,54,26,.20)!important;
+}
+.shelf-front{
+  background:linear-gradient(180deg,#EED3A0 0%,#D9B678 46%,#BE9257 78%,#9A6E3C 100%)!important;
+  border-bottom:2px solid #8A5E33!important;
+  box-shadow:0 10px 13px rgba(84,54,26,.38)!important;
+}
+@media(max-width:720px){
+  .shelf-back{
+    background:
+      linear-gradient(180deg,rgba(84,54,26,.46) 0%,rgba(84,54,26,.38) 10%,rgba(84,54,26,.17) 30%,rgba(84,54,26,0) 50%),
+      linear-gradient(0deg,rgba(255,240,214,.60) 0%,rgba(255,240,214,0) 26%),
+      linear-gradient(90deg,rgba(84,54,26,.15) 0%,rgba(84,54,26,0) 15%,rgba(84,54,26,0) 83%,rgba(84,54,26,.27) 100%),
+      linear-gradient(180deg,#DDBE90 0%,#E7CD9F 58%,#EDD3A4 100%)!important;
+    box-shadow:
+      inset 0 20px 26px rgba(84,54,26,.29),
+      inset 13px 0 19px rgba(84,54,26,.12),
+      inset -13px 0 19px rgba(84,54,26,.20),
+      inset 0 -13px 17px rgba(84,54,26,.15)!important;
+  }
+  .shelf-front{box-shadow:0 11px 14px rgba(84,54,26,.43)!important}
+}
+
+/* ============================================================
+   Canvas v38 · 纵深重做（Muse，用户叫停后推倒重来）
+   不再在旧 3D 变换上叠补丁：关掉整套 rotate/translateZ 机械，
+   每个格子就是一个「画出来的盒子」——
+   背板往里凹一截，四周用梯形画出顶面、地面、左墙、右墙：
+   顶面是梯形（前宽后窄）、地面是反梯形、左右墙是斜边条，
+   这是参考图里柜子成立的根本：五个面同时可见。
+   颜色不照搬照片，用站内暖米色系，只借它的空间关系。
+   ============================================================ */
+.plan.storage-3d{perspective:none;transform-style:flat}
+.plan.storage-3d .shelf-structure{transform:none!important}
+.plan.storage-3d .shelf-cells{transform:none!important;gap:16px 12px}
+/* 格子本体 = 墙体基色，五个面盖在上面 */
+.plan.storage-3d .shelf-cell{transform-style:flat;background:#D9C49B!important}
+/* 背板：凹进去的那面墙——上边一条层板投影（先实后虚），
+   两侧接触暗角，底部与地面交界处压一条暗线 */
+.plan.storage-3d .shelf-back{
+  transform:none!important;inset:13% 10%!important;z-index:0;
+  border:0!important;border-radius:2px!important;
+  background:
+    linear-gradient(180deg,rgba(101,74,42,.42) 0%,rgba(101,74,42,.30) 12%,rgba(101,74,42,.10) 34%,rgba(101,74,42,0) 55%),
+    linear-gradient(0deg,rgba(101,74,42,.14) 0%,rgba(101,74,42,0) 16%),
+    linear-gradient(90deg,rgba(101,74,42,.13) 0%,rgba(101,74,42,0) 18%,rgba(101,74,42,0) 82%,rgba(101,74,42,.20) 100%),
+    linear-gradient(180deg,#DEC79E,#E6D2A9)!important;
+  box-shadow:
+    inset 0 14px 18px rgba(101,74,42,.22),
+    inset 10px 0 16px rgba(101,74,42,.10),
+    inset -10px 0 16px rgba(101,74,42,.15),
+    0 0 0 1px rgba(101,74,42,.10)!important;
+}
+/* 顶面：梯形天花板，前沿宽、往里收，全场最暗 */
+.plan.storage-3d .shelf-top{
+  transform:none!important;top:0;left:0;right:0;height:13%;
+  clip-path:polygon(0 0,100% 0,90% 100%,10% 100%);
+  border:0!important;border-radius:0!important;
+  background:linear-gradient(180deg,#A98F5F 0%,#BFA87E 100%)!important;
+  box-shadow:none!important;
+}
+/* 地面：反梯形，往 viewer 方向展开，全场最亮，带墙根接触线 */
+.plan.storage-3d .shelf-floor{
+  transform:none!important;bottom:0;left:0;right:0;height:13%;
+  clip-path:polygon(10% 0,90% 0,100% 100%,0 100%);
+  border:0!important;border-radius:0!important;
+  background:
+    linear-gradient(180deg,rgba(101,74,42,.30) 0,rgba(101,74,42,0) 3px),
+    linear-gradient(180deg,#EFE0BE 0%,#F7ECD2 100%)!important;
+  box-shadow:none!important;
+}
+/* 左墙：斜边条，受光面，中亮 */
+.plan.storage-3d .shelf-side-left{
+  transform:none!important;top:0;bottom:0;left:0;width:10%;height:auto;
+  clip-path:polygon(0 0,100% 13%,100% 87%,0 100%);
+  border:0!important;
+  background:linear-gradient(90deg,#E2CFA6 100%)!important;
+  background:linear-gradient(90deg,#CDB68A 0%,#E2CFA6 100%)!important;
+  box-shadow:none!important;
+}
+/* 右墙：斜边条，背光面，明显更暗——左右拉开，盒子才站得住 */
+.plan.storage-3d .shelf-side-right{
+  transform:none!important;top:0;bottom:0;right:0;width:10%;height:auto;
+  clip-path:polygon(0 13%,100% 0,100% 100%,0 87%);
+  border:0!important;
+  background:linear-gradient(90deg,#B39468 0%,#A08050 100%)!important;
+  box-shadow:none!important;
+}
+/* 层板前沿：格子与格子之间的那块板——上沿高光、正面中调、
+   底边一条暗线（板的下表面），投影落进下一格的背板上部 */
+.plan.storage-3d .shelf-front{
+  transform:none!important;left:-2px;right:-2px;bottom:-9px;height:12px;
+  border:0!important;border-top:1px solid #FFF7E2!important;border-bottom:2px solid #8F7346!important;border-radius:2px;
+  background:linear-gradient(180deg,#F0E1BE 0%,#DEC491 55%,#C3A26C 100%)!important;
+  box-shadow:0 10px 12px rgba(101,74,42,.28)!important;z-index:3;
+}
+/* 外框：厚一点、奶油木色，内侧压影，衬托里面凹进去 */
+.plan.storage-3d .shelf-frame{
+  transform:none!important;border:9px solid #EFE3C6!important;border-radius:12px!important;
+  box-shadow:
+    inset 0 12px 20px rgba(101,74,42,.20),
+    inset 8px 0 16px rgba(101,74,42,.10),
+    inset -8px 0 16px rgba(101,74,42,.13),
+    inset 0 0 0 1px rgba(255,250,238,.85),
+    0 10px 22px rgba(101,74,42,.14)!important;
+}
+/* 手机端：影带与暗角再加深一档 */
+@media(max-width:720px){
+  .plan.storage-3d .shelf-back{
+    background:
+      linear-gradient(180deg,rgba(101,74,42,.50) 0%,rgba(101,74,42,.36) 12%,rgba(101,74,42,.13) 34%,rgba(101,74,42,0) 55%),
+      linear-gradient(0deg,rgba(101,74,42,.17) 0%,rgba(101,74,42,0) 16%),
+      linear-gradient(90deg,rgba(101,74,42,.16) 0%,rgba(101,74,42,0) 18%,rgba(101,74,42,0) 80%,rgba(101,74,42,.25) 100%),
+      linear-gradient(180deg,#DEC79E,#E6D2A9)!important;
+  }
+  .plan.storage-3d .shelf-front{box-shadow:0 11px 13px rgba(101,74,42,.33)!important}
+}
