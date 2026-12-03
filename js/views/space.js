@@ -1259,6 +1259,7 @@
         el.dataset.dragbound = '1';
         const fid = el.dataset.furn;
         let drag = null;
+        let hold = null, heldFired = false;
         el.addEventListener('pointerdown', (ev) => {
           if (ev.button === 2) return;
           const box = el.closest('.furnbox') || planEl;
@@ -1271,12 +1272,25 @@
             sx: ev.clientX, sy: ev.clientY,
           };
           try { el.setPointerCapture(ev.pointerId); } catch (err) { }
+          /* 手机长按删除：本元素的 pointerdown 会 stopPropagation，
+             全局的 bindQuickDelete 收不到，所以这里自己计时。
+             按住 560ms 不动 → 弹删除确认（和右键同一套流程）。 */
+          if (ev.pointerType !== 'mouse') {
+            if (hold) clearTimeout(hold);
+            hold = setTimeout(() => {
+              hold = null; heldFired = true; drag = null;
+              try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) { }
+              const s = model.space(fid);
+              if (s) ui.confirmDelete({ kind: 'space', id: fid, name: s.name }, () => deleteSpaceNow(fid));
+            }, 560);
+          }
           ev.stopPropagation();
         });
         el.addEventListener('pointermove', (ev) => {
           if (!drag) return;
           if (!drag.moved && Math.abs(ev.clientX - drag.sx) + Math.abs(ev.clientY - drag.sy) < 4) return;
           drag.moved = true;
+          if (hold) { clearTimeout(hold); hold = null; }
           el.classList.add('active');
           el.classList.remove('auto');
           const x = util.clamp(((ev.clientX - drag.dx - drag.br.left) / drag.br.width) * 100, 2, 98);
@@ -1285,6 +1299,8 @@
           el.style.left = x + '%'; el.style.top = y + '%';
         });
         const end = async () => {
+          if (hold) { clearTimeout(hold); hold = null; }
+          if (heldFired) { heldFired = false; return; }
           if (!drag) return;
           const d = drag; drag = null;
           el.classList.remove('active');
@@ -1309,6 +1325,7 @@
         if (grip) {
           let resize = null;
           grip.addEventListener('pointerdown', (ev) => {
+            if (hold) { clearTimeout(hold); hold = null; }
             const host = el.closest('.furnbox') || planEl;
             const hb = host.getBoundingClientRect(), eb = el.getBoundingClientRect();
             resize = { hb, sx: ev.clientX, sy: ev.clientY,
