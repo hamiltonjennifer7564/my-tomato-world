@@ -12,7 +12,22 @@
   MTW.views = MTW.views || {};
 
   const TYPE_LABEL = { home: '家', work: '公司', dorm: '宿舍', studio: '工作室', other: '地点', room: '房间', furniture: '家具', container: '收纳位' };
-  const isRoom = (s) => s.type === 'room' || s.type === 'home';
+  // 第一层地点下面的直接子空间统一作为房间；再往下的家具/收纳位即使旧数据误标为 room，也仍按可进入的收纳空间处理。
+  const isRoom = (s) => s.type === 'home' || (!!s.parentId && model.spaceDepth(s.id) === 1);
+  const furnitureClass = (sp) => {
+    const n = (sp.name || '').toLowerCase();
+    if (/衣柜|衣橱|wardrobe|closet/.test(n)) return 'furniture-wardrobe';
+    if (/鞋柜|鞋架|shoerack/.test(n)) return 'furniture-shoes';
+    if (/床头柜|柜|抽屉|cabinet|drawer/.test(n)) return 'furniture-cabinet';
+    if (/床|bed/.test(n)) return 'furniture-bed';
+    if (/书桌|办公桌|desk/.test(n)) return 'furniture-desk';
+    if (/椅|chair/.test(n)) return 'furniture-chair';
+    if (/沙发|sofa/.test(n)) return 'furniture-sofa';
+    if (/书架|书柜|bookshelf/.test(n)) return 'furniture-bookshelf';
+    if (/台灯|灯|lamp/.test(n)) return 'furniture-lamp';
+    if (/盒|箱|box/.test(n)) return 'furniture-box';
+    return 'furniture-custom';
+  };
 
   const COLS = 14;
   const MIN_ROWS = 7;
@@ -191,14 +206,13 @@
   /* ---------------- 总览 ---------------- */
   function spaceOverview() {
     const roots = model.roots();
-    return '<div class="plan-titlebar"><h1>我的空间</h1><span class="sub">按你真实的家来建，越贴近越好用</span>' +
+    return '<div class="plan-titlebar"><h1>我的地点</h1><span class="sub">选择一个地点，查看它的空间平面图</span>' +
       '<button class="btn primary" data-add-root="1">＋ 新建一个地点</button></div>' +
       (roots.length
         ? '<div class="place-grid">' + roots.map((s) =>
           '<button class="place-tile" data-go="' + s.id + '">' +
           '<span class="pt-icon">' + esc(s.icon || '🏠') + '</span>' +
           '<span class="pt-name">' + esc(s.name) + '</span>' +
-          '<span class="pt-meta">' + model.descendants(s.id).length + ' 个空间 · ' + model.countIn(s.id) + ' 件物品</span>' +
           '</button>').join('') + '</div>'
         : '<div class="empty"><div class="big">🏠</div>还没有空间，先建第一个家<br><button class="btn soft" style="margin-top:12px" data-add-root="1">新建一个家</button></div>');
   }
@@ -342,12 +356,12 @@
         const p = posOf(k);
         if (!p) return '';
         const n = model.itemsIn(k.id, true).length;
-        return '<button class="pchip fchip" data-furn="' + k.id + '" data-drop-space="' + k.id + '"' +
-          ' style="left:' + p.px + '%;top:' + p.py + '%" title="把物品拖到这里">' +
+        return '<button class="pchip fchip ' + furnitureClass(k) + '" data-furn="' + k.id + '" data-drop-space="' + k.id + '"' +
+          ' style="left:' + p.px + '%;top:' + p.py + '%;' + (k.fw ? 'width:' + k.fw + '%;' : '') + (k.fh ? 'height:' + k.fh + '%;' : '') + '" title="点击进入；拖动右下角可调整大小">' +
           '<span class="pc-ic">' + esc(k.icon || '📦') + '</span>' +
           '<span class="pc-nm">' + esc(k.name) + '</span>' +
           (n ? '<span class="pc-ct">' + n + '</span>' : '') +
-          innerIcons(k) +
+          innerIcons(k) + '<i class="furn-rsz" data-furn-rsz="1" aria-label="调整大小"></i>' +
           '</button>';
       };
 
@@ -382,24 +396,27 @@
       const p = posOf(k) || { px: 14 + (i % 4) * 24, py: 16 + Math.floor(i / 4) * 26 };
       const n = model.itemsIn(k.id, true).length;
       const inner = model.itemsIn(k.id, false).slice(0, 3);
-      return '<button class="pchip fchip' + (posOf(k) ? '' : ' auto') + '" data-furn="' + k.id + '" data-drop-space="' + k.id + '"' +
-        ' style="left:' + p.px + '%;top:' + p.py + '%" title="把物品拖到这里">' +
+      return '<button class="pchip fchip ' + furnitureClass(k) + (posOf(k) ? '' : ' auto') + '" data-furn="' + k.id + '" data-drop-space="' + k.id + '"' +
+        ' style="left:' + p.px + '%;top:' + p.py + '%;' + (k.fw ? 'width:' + k.fw + '%;' : '') + (k.fh ? 'height:' + k.fh + '%;' : '') + '" title="点击进入；拖动右下角可调整大小">' +
         '<span class="pc-ic">' + esc(k.icon || '📦') + '</span>' +
         '<span class="pc-nm">' + esc(k.name) + '</span>' +
         (n ? '<span class="pc-ct">' + n + '</span>' : '') +
         (inner.length ? '<span class="pc-items">' + inner.map((it) => '<i>' + esc(it.emoji || util.emojiOf(it.name)) + '</i>').join('') + '</span>' : '') +
+        '<i class="furn-rsz" data-furn-rsz="1" aria-label="调整大小"></i>' +
         '</button>';
     }).join('');
 
-    const theView = MTW._view || 'front';
+    const theView = sp.activeView || 'front';
     const myItems = model.itemsIn(sp.id, false).filter((it) => (it.view || 'front') === theView);
-    const itemsHTML = myItems.map((it, i) => {
+    const depthItems = myItems.slice().sort((a, b) => (Number(a.z) || 0) - (Number(b.z) || 0));
+    const itemsHTML = depthItems.map((it, i) => {
       const has = it.x != null && it.y != null;
       const w = it.w || 16, h = it.h || 13;
-      const x = util.clamp(has ? it.x : 12 + (i % 4) * 22, w / 2, 100 - w / 2);
-      const y = util.clamp(has ? it.y : 22 + Math.floor(i / 4) * 26, h / 2, 100 - h / 2);
+      const rear = Math.min(7, depthItems.length - i - 1);
+      const x = util.clamp((has ? it.x : 12 + (i % 4) * 22) - rear * 0.45, w / 2, 100 - w / 2);
+      const y = util.clamp((has ? it.y : 22 + Math.floor(i / 4) * 26) - rear * 0.55, h / 2, 100 - h / 2);
       return '<button class="ichip' + (has ? '' : ' auto') + '" data-ichip="' + it.id + '"' +
-        ' style="left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%;z-index:' + (it.z || i + 1) + '"' +
+        ' style="left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%;z-index:' + (i + 12) + ';--back-x:-' + (rear * 3) + 'px;--back-y:-' + (rear * 2) + 'px;--back-z:-' + (rear * 6) + 'px"' +
         ' title="' + esc(it.name) + '">' +
         '<span class="ic-ph">' + (it.photo ? '<img src="' + it.photo + '" alt="">' : esc(it.emoji || util.emojiOf(it.name))) + '</span>' +
         '<span class="ic-nm">' + esc(it.name) + '</span>' +
@@ -416,10 +433,31 @@
 
     const portrait = sp.orient === 'v';
     const ratio = portrait ? '9/14' : '16/9';
-    return '<div class="plan canvas' + (portrait ? ' portrait' : '') + '" id="plan" data-space="' + sp.id + '"' +
+    const isStorage = model.spaceDepth(sp.id) >= 2;
+    const grid = sp.shelfGrid || { levels: 1, columns: 1 };
+    const levels = util.clamp(Number(grid.levels) || 1, 1, 6);
+    const columns = util.clamp(Number(grid.columns) || 1, 1, 6);
+    const title = (sp.name || '').toLowerCase();
+    const skin = /鞋柜|鞋架/.test(title) ? 'shoerack'
+      : /冰箱|冷藏/.test(title) ? 'fridge'
+      : /衣柜|衣橱|衣帽柜/.test(title) ? 'wardrobe'
+      : /书架|书柜/.test(title) ? 'bookshelf'
+      : /抽屉|五斗柜|斗柜/.test(title) ? 'dresser'
+      : /书桌|办公桌|写字台/.test(title) ? 'desk'
+      : /柜|储物/.test(title) ? 'cabinet' : 'storage';
+    const shelfCells = Array.from({ length: levels * columns }, (_, i) =>
+      '<div class="shelf-cell"><i class="shelf-back"></i><i class="shelf-top"></i><i class="shelf-floor"></i>' +
+      '<i class="shelf-side shelf-side-left"></i><i class="shelf-side shelf-side-right"></i><i class="shelf-front"></i>' +
+      (skin === 'desk' && i === 0 ? '<i class="desk-paper"></i><i class="desk-pen-cup"></i><i class="desk-tray"></i>' : '') +
+      '</div>'
+    ).join('');
+    const shelfHTML = isStorage
+      ? '<div class="shelf-structure skin-' + skin + '" aria-hidden="true"><div class="shelf-cells" style="--levels:' + levels + ';--columns:' + columns + '">' +
+        shelfCells + '</div><div class="shelf-frame"></div></div>' : '';
+    return '<div class="plan canvas' + (portrait ? ' portrait' : '') + (isStorage ? ' storage-3d skin-' + skin : '') + '" id="plan" data-space="' + sp.id + '"' +
       ' data-orient="' + (portrait ? 'v' : 'h') + '" data-rows="' + rowsC + '"' +
       ' style="aspect-ratio:' + ratio + ';--cols:' + cols + '">' +
-      '<div class="dividers">' + divsHTML + '</div>' +
+      shelfHTML + '<div class="dividers">' + divsHTML + '</div>' +
       (furnAll.length || myItems.length || divs.length
         ? furnHTML + itemsHTML
         : '<div class="canvas-tip">这块还空着。<br>点「＋ 放东西」把物品摆进来，或者加一块隔断。</div>') +
@@ -473,6 +511,8 @@
     const direct = model.itemsIn(id, false);
     const total = model.countIn(id);
     const isHome = !sp.parentId;            // 只有顶层「我的家」需要画平面图
+    // 横竖布局和三视图属于真正摆放物品的层级，由层级判定可兼容旧数据的错误 type。
+    const isStorageSpace = model.spaceDepth(sp.id) >= 2;
     const hasBg = !!(sp.floorplan || sp.plan);
     const canDraw = isHome && !hasBg;        // 卧室/宿舍这类房间直接是白板
 
@@ -494,6 +534,9 @@
       : '';
 
     const views = sp.views || ['front'];
+    const shelfGrid = sp.shelfGrid || { levels: 1, columns: 1 };
+    const shelfLevels = util.clamp(Number(shelfGrid.levels) || 1, 1, 6);
+    const shelfColumns = util.clamp(Number(shelfGrid.columns) || 1, 1, 6);
     const VN = { front: '正面', left: '左侧', right: '右侧' };
     const recoRow = (x) => {
       const list = recommendFor(x);
@@ -506,14 +549,15 @@
 
     const boardBar = !isHome
       ? '<div class="board-bar">' +
-        '<div class="view-tabs">' +
-        views.map((v) => '<button class="vt' + ((MTW._view || 'front') === v ? ' on' : '') + '" data-view="' + v + '">' + (VN[v] || v) + '</button>').join('') +
+        (isStorageSpace ? '<div class="view-tabs">' +
+        views.map((v) => '<button class="vt' + ((sp.activeView || 'front') === v ? ' on' : '') + '" data-view="' + v + '">' + (VN[v] || v) + '</button>').join('') +
         (views.length < 3 ? '<button class="vt add" data-addview="1" title="加一个侧视图">＋</button>' : '') +
-        '</div>' +
+        '</div>' : '<span class="board-level">房间平面 · 点家具进入</span>') +
         '<button class="btn primary sm" data-add-here="' + sp.id + '">＋ 放东西</button>' +
-        '<button class="btn ghost sm" data-orient="1" title="横版 / 竖版">' + (sp.orient === 'v' ? '竖版' : '横版') + '</button>' +
-        '<button class="btn ghost sm" data-adddiv="h">＋ 横板</button>' +
-        '<button class="btn ghost sm" data-adddiv="v">＋ 竖板</button>' +
+        (isStorageSpace ? '<button class="btn ghost sm" data-orient="1" title="横版 / 竖版">' + (sp.orient === 'v' ? '竖版' : '横版') + '</button>' +
+        '<div class="shelf-layout-tools"><span>收纳格</span>' +
+        '<button type="button" data-shelf-step="levels:-1" aria-label="减少一层">−</button><b>' + shelfLevels + ' 层</b><button type="button" data-shelf-step="levels:1" aria-label="增加一层">＋</button>' +
+        '<button type="button" data-shelf-step="columns:-1" aria-label="减少一格">−</button><b>' + shelfColumns + ' 格</b><button type="button" data-shelf-step="columns:1" aria-label="增加一格">＋</button></div>' : '') +
         '</div>'
       : '';
 
@@ -575,7 +619,7 @@
       (isHome ? '' : recoRow(sp)) +
       presetBar +
       (isHome ? '' : trayHTML) +
-      '<div class="plan-scroll">' + planHTML(sp, rooms, loose) + '</div>' +
+      '<div class="plan-scroll' + (isStorageSpace ? ' storage-scroll' : '') + '">' + planHTML(sp, rooms, loose) + '</div>' +
       '<div class="plan-hint">← 左右滑动看整个户型 →</div>' +
       usageRows(sp) +
 
@@ -727,16 +771,24 @@
       }
 
       const vb = e.target.closest('[data-view]');
-      if (vb) { MTW._view = vb.dataset.view; MTW.render(); return; }
+      if (vb) { MTW._view = vb.dataset.view; return store.upsert('spaces', Object.assign({}, sp, { activeView: vb.dataset.view })).then(() => MTW.render()); }
       if (e.target.closest('[data-addview]')) {
         const cur = sp.views || ['front'];
         const next = ['front', 'left', 'right'].filter((v) => cur.indexOf(v) < 0);
         if (!next.length) return;
-        const nv = Object.assign({}, sp, { views: cur.concat([next[0]]) });
+        const nv = Object.assign({}, sp, { views: cur.concat([next[0]]), activeView: next[0] });
         MTW._view = next[0];
         return store.upsert('spaces', nv).then(() => MTW.render());
       }
       if (e.target.closest('[data-add-here]')) return addItemHere();
+      const shelfStep = e.target.closest('[data-shelf-step]');
+      if (shelfStep) {
+        const [key, delta] = shelfStep.dataset.shelfStep.split(':');
+        const current = model.space(sp.id);
+        const layout = Object.assign({ levels: 1, columns: 1 }, current.shelfGrid || {});
+        layout[key] = util.clamp((Number(layout[key]) || 1) + Number(delta), 1, 6);
+        return store.upsert('spaces', Object.assign({}, current, { shelfGrid: layout })).then(() => MTW.render());
+      }
       if (e.target.closest('[data-orient]')) {
         const cur = MTW.model.space(sp.id);
         const next = cur.orient === 'v' ? 'h' : 'v';
@@ -1219,7 +1271,7 @@
             sx: ev.clientX, sy: ev.clientY,
           };
           try { el.setPointerCapture(ev.pointerId); } catch (err) { }
-          ev.preventDefault(); ev.stopPropagation();
+          ev.stopPropagation();
         });
         el.addEventListener('pointermove', (ev) => {
           if (!drag) return;
@@ -1236,7 +1288,12 @@
           if (!drag) return;
           const d = drag; drag = null;
           el.classList.remove('active');
-          if (!d.moved) return;
+          if (!d.moved) {
+            // Pointer capture can swallow the browser's synthesized click on touch devices.
+            // Navigate here on a tap so every furniture chip reliably opens its contents.
+            if (!MTW._carry && !isEditing()) location.hash = '#/space/' + fid;
+            return;
+          }
           root.dataset.dragged = '1';
           setTimeout(() => { delete root.dataset.dragged; }, 120);
           const s2 = model.space(fid);
@@ -1248,13 +1305,41 @@
         };
         el.addEventListener('pointerup', end);
         el.addEventListener('pointercancel', end);
+        const grip = el.querySelector('[data-furn-rsz]');
+        if (grip) {
+          let resize = null;
+          grip.addEventListener('pointerdown', (ev) => {
+            const host = el.closest('.furnbox') || planEl;
+            const hb = host.getBoundingClientRect(), eb = el.getBoundingClientRect();
+            resize = { hb, sx: ev.clientX, sy: ev.clientY,
+              w: eb.width / hb.width * 100, h: eb.height / hb.height * 100 };
+            try { grip.setPointerCapture(ev.pointerId); } catch (e) {}
+            ev.preventDefault(); ev.stopPropagation();
+          });
+          grip.addEventListener('pointermove', (ev) => {
+            if (!resize) return;
+            const fw = util.clamp(resize.w + (ev.clientX - resize.sx) / resize.hb.width * 100, 8, 80);
+            const fh = util.clamp(resize.h + (ev.clientY - resize.sy) / resize.hb.height * 100, 8, 80);
+            el.style.width = fw + '%'; el.style.height = fh + '%';
+            resize.next = { fw: Math.round(fw * 10) / 10, fh: Math.round(fh * 10) / 10 };
+          });
+          const saveResize = async () => {
+            if (!resize) return;
+            const next = resize.next; resize = null;
+            if (!next) return;
+            const current = model.space(fid);
+            if (current) { await store.upsert('spaces', Object.assign({}, current, next)); commitHistory(sp.id); status(root, '大小已保存'); }
+          };
+          grip.addEventListener('pointerup', saveResize);
+          grip.addEventListener('pointercancel', saveResize);
+        }
       });
     }
 
     /* 往当前视图里放一件东西 */
     function addItemHere() {
       const before = model.itemsIn(sp.id, false).map((i) => i.id);
-      const v = MTW._view || 'front';
+      const v = sp.activeView || 'front';
       ui.itemForm({
         presetSpaceId: sp.id,
         onDone: async () => {
@@ -1270,13 +1355,42 @@
     }
 
     /* 拖动画布里的物品：按住拖 = 挪位置，双击 = 改大小，长按松手 = 小框 */
+    function layerEdge(front) {
+      const view = sp.activeView || 'front';
+      const layers = model.itemsIn(sp.id, false).filter((it) => (it.view || 'front') === view).map((it) => Number(it.z) || 0);
+      return (layers.length ? (front ? Math.max(...layers) : Math.min(...layers)) : 0) + (front ? 10 : -10);
+    }
+
     function bindItemChips() {
       if (!planEl) return;
+      const setRearPeek = (dragEl, pointerX, pointerY, baseLayer, peeked) => {
+        const candidates = Array.from(planEl.querySelectorAll('[data-ichip]'))
+          .filter((candidate) => candidate !== dragEl && Number(candidate.style.zIndex || 0) < baseLayer);
+        let target = null;
+        // 保留当前弹起目标的小范围“滞留区”，避免弹起后指针刚好离开边缘时反复闪烁。
+        if (peeked) {
+          const r = peeked.getBoundingClientRect();
+          const near = pointerX >= r.left - 20 && pointerX <= r.right + 20 && pointerY >= r.top - 24 && pointerY <= r.bottom + 24;
+          if (near) target = peeked;
+        }
+        if (!target) {
+          target = candidates
+            .filter((candidate) => {
+              const r = candidate.getBoundingClientRect();
+              return pointerX >= r.left && pointerX <= r.right && pointerY >= r.top && pointerY <= r.bottom;
+            })
+            // 同一处叠了多件时，先弹起紧贴当前物品的那一层。
+            .sort((a, b) => Number(b.style.zIndex || 0) - Number(a.style.zIndex || 0))[0] || null;
+        }
+        if (peeked && peeked !== target) peeked.classList.remove('revealed');
+        if (target && target !== peeked) target.classList.add('revealed');
+        return target;
+      };
       planEl.querySelectorAll('[data-ichip]').forEach((el) => {
         if (el.dataset.ib === '1') return;
         el.dataset.ib = '1';
         const id = el.dataset.ichip;
-        let drag = null, press = null;
+        let drag = null, press = null, peeked = null;
         let menuOpened = false, detailAt = 0;
 
         const fireMenu = () => { press = null; menuOpened = true; itemMenu(id); };
@@ -1286,6 +1400,7 @@
           const r = el.getBoundingClientRect();
           drag = {
             sx: ev.clientX, sy: ev.clientY, moved: false,
+            baseLayer: Number(el.style.zIndex) || 12,
             dx: ev.clientX - (r.left + r.width / 2),
             dy: ev.clientY - (r.top + r.height / 2),
             w: r.width / planEl.getBoundingClientRect().width * 100,
@@ -1302,17 +1417,23 @@
           if (press) { clearTimeout(press); press = null; }
           el.classList.add('active');
           el.classList.remove('auto');
+          el.style.zIndex = '9999';
           const box = planEl.getBoundingClientRect();
           const x = util.clamp(((ev.clientX - drag.dx - box.left) / box.width) * 100, 2, 98);
           const y = util.clamp(((ev.clientY - drag.dy - box.top) / box.height) * 100, 2, 98);
           drag.x = x; drag.y = y;
           el.style.left = x + '%'; el.style.top = y + '%';
+          if (planEl.classList.contains('storage-3d')) {
+            peeked = setRearPeek(el, ev.clientX, ev.clientY, drag.baseLayer, peeked);
+          }
         });
         const end = async () => {
           if (press) { clearTimeout(press); press = null; }
           if (!drag) return;
           const d = drag; drag = null;
           el.classList.remove('active');
+          if (peeked) peeked.classList.remove('revealed');
+          peeked = null;
           if (!d.moved) {
             /* 单击（几乎没移动）：直接打开物品详情/编辑，不必再去底部列表里找。
                长按已经弹了小菜单、或手上正拿着别的物品时不重复打开；
@@ -1328,7 +1449,9 @@
           setTimeout(() => { delete root.dataset.dragged; }, 120);
           const it = model.item(id);
           if (!it) return;
-          await store.upsert('items', Object.assign({}, it, { x: Math.round(d.x), y: Math.round(d.y) }));
+          const z = layerEdge(true);
+          await store.upsert('items', Object.assign({}, it, { x: Math.round(d.x), y: Math.round(d.y), z }));
+          el.style.zIndex = String(z);
         };
         el.addEventListener('pointerup', end);
         el.addEventListener('pointercancel', end);
@@ -1394,7 +1517,7 @@
       if (!it) return;
       const m = ui.modal({
         title: it.name,
-        body: '<p class="modal-sub">拖到画布上的位置会自动记住。</p>' +
+        body: '<p class="modal-sub">拖动可调整位置；收纳空间里移到叠放物品上方，会弹起显示后面的物件。下方按钮可直接调整前后顺序。</p>' +
           '<div class="ia-grid">' +
           '<button class="btn soft" data-ia="size">改大小</button>' +
           '<button class="btn soft" data-ia="copy">复制一份</button>' +
@@ -1416,14 +1539,14 @@
                 name: it.name,
                 x: util.clamp((it.x || 50) + 6, 4, 96),
                 y: util.clamp((it.y || 50) + 6, 4, 96),
-                z: (it.z || 1) + 1,
+                z: layerEdge(true),
                 createdAt: Date.now(),
                 updatedAt: Date.now(),
               });
               return store.add('items', copy).then(() => MTW.render());
             }
-            if (k === 'front') { m.close(); return store.upsert('items', Object.assign({}, it, { z: 99 })).then(() => MTW.render()); }
-            if (k === 'back') { m.close(); return store.upsert('items', Object.assign({}, it, { z: 1 })).then(() => MTW.render()); }
+            if (k === 'front') { m.close(); return store.upsert('items', Object.assign({}, it, { z: layerEdge(true) })).then(() => MTW.render()); }
+            if (k === 'back') { m.close(); return store.upsert('items', Object.assign({}, it, { z: layerEdge(false) })).then(() => MTW.render()); }
             if (k === 'del') {
               m.close();
               return ui.confirmDelete({ kind: 'item', id: it.id, name: it.name }, () => ui.deleteItemNow(it.id));
@@ -1694,12 +1817,20 @@
   MTW.actions.addSpace = function (parentId, opts) {
     const o = opts || {};
     const parent = parentId ? model.space(parentId) : null;
+    const parentDepth = parent ? model.spaceDepth(parent.id) : -1;
+    const childTypes = !parent
+      ? [['home', '家'], ['work', '公司'], ['dorm', '宿舍'], ['studio', '工作室'], ['other', '其他']]
+      : parentDepth === 0
+        ? [['room', '房间']]
+        : parentDepth === 1
+          ? [['furniture', '家具'], ['container', '收纳位']]
+          : [['container', '收纳位'], ['furniture', '家具']];
     const body =
       '<div class="modal-sub">' + (parent ? '在「' + esc(parent.name) + '」里新建' : '新建一个地点，比如「我的家」「宿舍」') + '</div>' +
       '<div class="form-grid">' +
       '<div class="field full"><label>名称</label><input class="input" id="ns-name" placeholder="例如：卧室 / 鞋柜 / 我的家"></div>' +
       '<div class="field"><label>类型</label><select class="select" id="ns-type">' +
-      (parent ? [['room', '房间'], ['furniture', '家具'], ['container', '收纳位']] : [['home', '家'], ['work', '公司'], ['dorm', '宿舍'], ['studio', '工作室'], ['other', '其他']]).map(([v, l]) =>
+      childTypes.map(([v, l]) =>
         '<option value="' + v + '">' + l + '</option>').join('') +
       '</select></div>' +
       '<div class="field"><label>图标</label><input class="input" id="ns-icon" placeholder="🪑" value="' + (parent ? '📦' : '🏠') + '"></div>' +
