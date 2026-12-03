@@ -3188,3 +3188,40 @@ body{overflow-x:clip}
       linear-gradient(180deg,#DEC79E,#E6D2A9)!important;
   }
 }
+
+/* ============================================================
+   Canvas v40 · 纵深重做校准二（Muse）
+   v39 验收剩四点：① 层板前沿亮得像管子 → 改平直板边、
+   弱化高光；② 顶面深橄榄色与左墙拼出假三角 → 顶面提亮、
+   与墙面色阶衔接；③ 背板暗角过重像晕影 → 两侧收暗减半；
+   ④ 影带边缘糊 → 暗芯收陡，做出近硬边的投影感。
+   ============================================================ */
+.plan.storage-3d .shelf-front{
+  border-radius:0!important;
+  border-top:1px solid rgba(255,247,226,.75)!important;
+  background:linear-gradient(180deg,#EBD9AE 0%,#DFC491 30%,#D3B47C 75%,#BE9A5E 100%)!important;
+  box-shadow:0 9px 11px rgba(101,74,42,.30)!important;
+}
+.plan.storage-3d .shelf-top{background:linear-gradient(180deg,#A68B58 0%,#BFA87E 100%)!important}
+.plan.storage-3d .shelf-back{
+  background:
+    linear-gradient(180deg,rgba(101,74,42,.52) 0%,rgba(101,74,42,.44) 8%,rgba(101,74,42,.18) 24%,rgba(101,74,42,0) 44%),
+    linear-gradient(0deg,rgba(101,74,42,.11) 0%,rgba(101,74,42,0) 15%),
+    linear-gradient(90deg,rgba(101,74,42,.08) 0%,rgba(101,74,42,0) 16%,rgba(101,74,42,0) 84%,rgba(101,74,42,.13) 100%),
+    linear-gradient(180deg,#DEC79E,#E6D2A9)!important;
+  box-shadow:
+    inset 0 12px 16px rgba(101,74,42,.20),
+    inset 8px 0 14px rgba(101,74,42,.07),
+    inset -8px 0 14px rgba(101,74,42,.11),
+    inset 0 -10px 14px rgba(101,74,42,.09),
+    0 0 0 1px rgba(101,74,42,.10)!important;
+}
+@media(max-width:720px){
+  .plan.storage-3d .shelf-back{
+    background:
+      linear-gradient(180deg,rgba(101,74,42,.58) 0%,rgba(101,74,42,.49) 8%,rgba(101,74,42,.21) 24%,rgba(101,74,42,0) 44%),
+      linear-gradient(0deg,rgba(101,74,42,.13) 0%,rgba(101,74,42,0) 15%),
+      linear-gradient(90deg,rgba(101,74,42,.10) 0%,rgba(101,74,42,0) 16%,rgba(101,74,42,0) 82%,rgba(101,74,42,.16) 100%),
+      linear-gradient(180deg,#DEC79E,#E6D2A9)!important;
+  }
+}
