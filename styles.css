@@ -3156,3 +3156,35 @@ body{overflow-x:clip}
   }
   .plan.storage-3d .shelf-front{box-shadow:0 11px 13px rgba(101,74,42,.33)!important}
 }
+
+/* ============================================================
+   Canvas v39 · 纵深重做校准（Muse）
+   v38 验收：盒子成立（七成），三处假感——
+   1) 背板与地面交界有一根「圆木棒」：那是 v35 给背板加的
+      亮色 ::after 地板带没关掉，横在新地面前面 → 本轮关掉；
+   2) 顶面与地面等高、上下对称像展开图：真实视角（参考图）
+      是略俯视——顶面只剩一条暗窄带，地面展开更深；
+   3) 层板投影偏弱：背板顶部影带再压实。
+   ============================================================ */
+.plan.storage-3d .shelf-back::after{content:none!important;display:none!important}
+.plan.storage-3d .shelf-top{height:7%;background:linear-gradient(180deg,#93763F 0%,#A98F5F 100%)!important}
+.plan.storage-3d .shelf-floor{height:17%}
+.plan.storage-3d .shelf-back{inset:7% 10% 17%!important;
+  background:
+    linear-gradient(180deg,rgba(101,74,42,.50) 0%,rgba(101,74,42,.38) 14%,rgba(101,74,42,.12) 36%,rgba(101,74,42,0) 56%),
+    linear-gradient(0deg,rgba(101,74,42,.14) 0%,rgba(101,74,42,0) 16%),
+    linear-gradient(90deg,rgba(101,74,42,.13) 0%,rgba(101,74,42,0) 18%,rgba(101,74,42,0) 82%,rgba(101,74,42,.20) 100%),
+    linear-gradient(180deg,#DEC79E,#E6D2A9)!important;
+}
+.plan.storage-3d .shelf-side-left{clip-path:polygon(0 0,100% 7%,100% 83%,0 100%)}
+.plan.storage-3d .shelf-side-right{clip-path:polygon(0 7%,100% 0,100% 100%,0 83%)}
+.plan.storage-3d .shelf-front{box-shadow:0 12px 14px rgba(101,74,42,.34)!important}
+@media(max-width:720px){
+  .plan.storage-3d .shelf-back{
+    background:
+      linear-gradient(180deg,rgba(101,74,42,.56) 0%,rgba(101,74,42,.43) 14%,rgba(101,74,42,.15) 36%,rgba(101,74,42,0) 56%),
+      linear-gradient(0deg,rgba(101,74,42,.17) 0%,rgba(101,74,42,0) 16%),
+      linear-gradient(90deg,rgba(101,74,42,.16) 0%,rgba(101,74,42,0) 18%,rgba(101,74,42,0) 80%,rgba(101,74,42,.25) 100%),
+      linear-gradient(180deg,#DEC79E,#E6D2A9)!important;
+  }
+}
