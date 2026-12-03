@@ -3317,3 +3317,25 @@ body{overflow-x:clip}
 @media(max-width:860px){
   .plan-size-tools{display:flex}
 }
+
+/* ============================================================
+   Canvas v45 · 一屏原则修正＋分类边框加粗（Muse，据小方真机截图）
+   他明确：一页看全指的是「收纳空间完整呈现」，下面的清单
+   可以往下滑再看。v41/v42 把所有东西塞进一屏，反把画布
+   压成一条缝。本轮（仅手机端，不影响 PC）：
+   - .storage-wrap 取消定高弹性布局，恢复自然流；
+   - 画布改为固定充裕高度（52dvh，330~580px 之间），
+     柜体完整呈现；顺序由 JS 调整为 标题→工具条→画布→
+     图例→快捷条→托盘，清单在包外、往下滑可见。
+   分类边框色线条按他要求加粗到 3px（全端生效，这是
+   功能本身不是布局适配）。
+   ============================================================ */
+.plan .ichip{border-width:3px}
+.cat-legend .cl-i i{border-width:3px}
+@media(max-width:860px){
+  .storage-wrap{display:block;height:auto}
+  .storage-wrap .plan-scroll{overflow:visible}
+  .storage-wrap .plan{aspect-ratio:auto!important;height:52dvh;min-height:330px;max-height:580px}
+  .storage-wrap .quick-presets{margin-top:10px}
+  .storage-wrap .tray{margin-top:10px}
+}
