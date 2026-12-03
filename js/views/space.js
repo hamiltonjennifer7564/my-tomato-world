@@ -704,8 +704,13 @@
     if (isStorageSpace) {
       const wrap = document.createElement('div');
       wrap.className = 'storage-wrap';
-      while (root.firstChild) wrap.appendChild(root.firstChild);
-      root.appendChild(wrap);
+      /* 只包到画布为止：下面的折叠清单留在包外，展开时不会挤压画布 */
+      for (const node of Array.from(root.childNodes)) {
+        wrap.appendChild(node);
+        if (node.nodeType === 1 && node.classList && node.classList.contains('plan-scroll')) break;
+      }
+      if (root.firstChild) root.insertBefore(wrap, root.firstChild);
+      else root.appendChild(wrap);
       const seen = new Map();
       model.itemsIn(id, true).forEach((it) => {
         const p = model.catPath(it.catId);
