@@ -377,26 +377,36 @@
     const out = new Uint8ClampedArray(data);
     const mask = new Uint8Array(n);
 
-    /* 1. 先看边缘都是些什么颜色，聚成最多 3 个「背景色」
-          （比只取一个中位数强：渐变墙、木桌面、两张色都能吃下） */
+    /* 1. 从四边均匀取样，再用小型 k-means 拟合多种背景色。
+       这样不会被左上角或某一侧颜色带偏，能兼顾桌面+墙面等混合背景。 */
     const border = [];
-    for (let x = 0; x < w; x += 2) { border.push([x, 0]); border.push([x, h - 1]); }
-    for (let y = 0; y < h; y += 2) { border.push([0, y]); border.push([w - 1, y]); }
-    const clusters = [];
-    for (let bi = 0; bi < border.length; bi++) {
-      const [x, y] = border[bi];
-      const i = (y * w + x) * 4;
-      const c = [data[i], data[i + 1], data[i + 2]];
-      let hit = null;
-      for (let k = 0; k < clusters.length; k++) {
-        const kk = clusters[k];
-        if (Math.abs(c[0] - kk[0]) + Math.abs(c[1] - kk[1]) + Math.abs(c[2] - kk[2]) < tol * 1.4) { hit = kk; break; }
+    const step = Math.max(1, Math.floor(Math.min(w, h) / 180));
+    for (let x = 0; x < w; x += step) { border.push(x); border.push((h - 1) * w + x); }
+    for (let y = step; y < h - 1; y += step) { border.push(y * w); border.push(y * w + w - 1); }
+    const samples = border.map((p) => { const i = p * 4; return [data[i], data[i + 1], data[i + 2]]; });
+    const centers = [];
+    if (samples.length) centers.push(samples[0].slice());
+    while (centers.length < 4 && centers.length < samples.length) {
+      let far = null, maxDist = -1;
+      for (const c of samples) {
+        const d = Math.min(...centers.map((a) => (c[0]-a[0])**2 + (c[1]-a[1])**2 + (c[2]-a[2])**2));
+        if (d > maxDist) { maxDist = d; far = c; }
       }
-      if (hit) hit[3]++;
-      else if (clusters.length < 3) clusters.push([c[0], c[1], c[2], 1]);
+      if (maxDist < tol * tol * 2) break;
+      centers.push(far.slice());
     }
-    const minHits = Math.max(4, border.length * 0.06);
-    const bgList = clusters.filter((c) => c[3] >= minHits).map((c) => [c[0], c[1], c[2]]);
+    const counts = new Array(centers.length).fill(0);
+    for (let iter = 0; iter < 7; iter++) {
+      const sums = centers.map(() => [0, 0, 0]); counts.fill(0);
+      for (const c of samples) {
+        let bi = 0, bd = Infinity;
+        centers.forEach((a, k) => { const d=(c[0]-a[0])**2+(c[1]-a[1])**2+(c[2]-a[2])**2; if (d < bd) { bd=d; bi=k; } });
+        counts[bi]++; sums[bi][0]+=c[0]; sums[bi][1]+=c[1]; sums[bi][2]+=c[2];
+      }
+      centers.forEach((a, k) => { if (counts[k]) for (let c=0;c<3;c++) a[c]=sums[k][c]/counts[k]; });
+    }
+    const minHits = Math.max(2, samples.length * 0.015);
+    const bgList = centers.filter((c, i) => counts[i] >= minHits);
     if (!bgList.length) return { ok: false, data: out, w, h };
 
     /* 2. 每个像素到最近背景色的距离 */
@@ -404,6 +414,7 @@
     for (let p = 0; p < n; p++) {
       const i = p * 4;
       const r0 = data[i], g0 = data[i + 1], b0 = data[i + 2];
+      if (data[i + 3] < 10) { dist[p] = 0; continue; }
       let best = 1e9;
       for (let k = 0; k < bgList.length; k++) {
         const b = bgList[k];
@@ -449,7 +460,7 @@
     for (let p = 0; p < n; p++) { if (mask[p]) out[p * 4 + 3] = 0; }
 
     /* 6. 软的边：紧挨背景的那一圈按「离背景有多远」给半透明，边缘不再是锯齿 */
-    const soft = tol * 1.15;
+    const soft = tol * 1.7 + 8;
     for (let y = 1; y < h - 1; y++) {
       for (let x = 1; x < w - 1; x++) {
         const p = y * w + x;
@@ -466,7 +477,7 @@
 
   room.cutout = async function (dataUrl, tol = 38) {
     const img = await loadImage(dataUrl);
-    const max = 640;
+    const max = 960;
     const scale = Math.min(1, max / Math.max(img.width, img.height));
     const w = Math.max(1, Math.round(img.width * scale));
     const h = Math.max(1, Math.round(img.height * scale));
@@ -523,7 +534,7 @@
       '<div class="qa-stage" id="qaStage"></div>' +
       '<div class="qa-tools" id="qaTools" hidden>' +
       '<label class="qa-switch"><input type="checkbox" id="qaCut" checked> 自动抠图</label>' +
-      '<span class="tiny muted" id="qaTolWrap">强度 <input type="range" id="qaTol" min="18" max="80" value="38" step="2"></span>' +
+      '<span class="tiny muted" id="qaTolWrap">抠图强度 <input type="range" id="qaTol" min="12" max="100" value="42" step="2"></span>' +
       '</div>' +
       '<div class="field" style="margin-top:12px"><label>它是什么</label>' +
       '<input class="input" id="qaName" placeholder="例如：蓝毛衣" maxlength="14"></div>' +
@@ -573,7 +584,7 @@
               '<button type="button" class="btn ghost qa-change" data-pick="1">改用照片</button>';
           } else {
             stage.innerHTML = '<button type="button" class="qa-drop" data-pick="1">' +
-              '<span class="big">📷</span><b>拍照 / 从相册选</b><small>白墙、桌面这类纯色背景抠得最干净</small></button>';
+              '<span class="big">📷</span><b>拍照 / 从相册选</b><small>自动识别画面四周的背景；边缘复杂时可调抠图强度</small></button>';
           }
           tools.hidden = !state.img;
           root.querySelectorAll('[data-e]').forEach((b) => b.classList.toggle('on', !!state.emoji && b.dataset.e === state.emoji));
