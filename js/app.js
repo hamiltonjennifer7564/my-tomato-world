@@ -54,7 +54,11 @@
       const key = a.dataset.nav;
       a.classList.toggle('active', key === nav || (key === 'more' && moreRoutes.includes(nav)));
     });
-    const t = idxTitle[nav] || idxTitle.home;
+    let t = idxTitle[nav] || idxTitle.home;
+    if (nav === 'space' && r.args && r.args[0]) {
+      const current = model.space(r.args[0]);
+      if (current) t = [current.name, current.parentId ? model.pathText(current.parentId) : '地点平面图'];
+    }
     const titleEl = document.getElementById('pageTitle');
     const subEl = document.getElementById('pageSub');
     if (titleEl) titleEl.textContent = t[0];
@@ -226,6 +230,8 @@
   /* ---------------- 移动端「更多」 ---------------- */
   function openMore() {
     const rows = [
+      ['#/items', '📦', '物品清单', '按名称查找与整理物品'],
+      ['#/plans', '✅', '待办与计划', '快速查看生活事项'],
       ['#/calendar', '📅', '日历与纪念日', '重要的日子和倒计时'],
       ['#/timeline', '🌱', '人生时间轴', '已经发生、值得记住的事'],
       ['#/settings', '⚙️', '设置与备份', '数据导出 / 手机访问 / AI'],
@@ -250,6 +256,8 @@
   }
   const moreTab = document.getElementById('moreTab');
   if (moreTab) moreTab.onclick = openMore;
+  const sidebarMore = document.getElementById('sidebarMore');
+  if (sidebarMore) sidebarMore.onclick = openMore;
 
   /* ---------------- 首次使用：问她怎么称呼 ---------------- */
   function showWelcome() {
