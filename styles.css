@@ -3225,3 +3225,40 @@ body{overflow-x:clip}
       linear-gradient(180deg,#DEC79E,#E6D2A9)!important;
   }
 }
+
+/* ============================================================
+   Canvas v41 · 分类边框色 + 手机端一屏（Muse）
+   1) 第三级画布的物品卡按大类着边框色（颜色由 JS 写入
+      --cat-c：电子绿/食品红/证件蓝/衣物紫/书籍棕/护肤粉/
+      药品青/杂物灰/运动橙/纪念金，自定义大类按名哈希取色）；
+      未分类保持原浅灰边；选中态仍是番茄红优先。
+   2) 画布下方一排分类图例，只列当前收纳里实际有的大类。
+   3) 手机端第三级页整体包成 .storage-wrap 纵向弹性布局：
+      标题/工具条/快捷条/托盘各占一行（内部横滑），画布吃掉
+      剩余高度，一屏呈现收纳内容、不用上下滑；两个折叠清单
+      收起时贴在底部，展开时在内部滚动。
+   ============================================================ */
+.plan .ichip{border:2px solid var(--cat-c, var(--line))}
+.plan .ichip:hover{border-color:var(--cat-c, var(--line-2))}
+.plan .ichip.active{border-color:var(--tomato)}
+.cat-legend{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;padding:9px 2px 0;font-size:11.5px;color:var(--ink-3)}
+.cat-legend .cl-t{font-weight:700;color:var(--ink-2)}
+.cat-legend .cl-i{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.cat-legend .cl-i i{width:11px;height:11px;border-radius:3.5px;border:2px solid;border-style:solid;display:inline-block;flex:none}
+
+@media(max-width:860px){
+  .storage-wrap{display:flex;flex-direction:column;height:calc(100dvh - 178px - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:calc(100svh - 178px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .storage-wrap .plan-titlebar{flex:none;margin-bottom:4px}
+  .storage-wrap .board-bar{flex:none;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;margin:2px 0 6px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .storage-wrap .board-bar::-webkit-scrollbar{display:none}
+  .storage-wrap .board-bar>*{flex:none}
+  .storage-wrap .quick-presets{flex:none;margin:0 0 8px;padding:8px 10px;gap:6px}
+  .storage-wrap .tray{flex:none;margin:0 0 8px;padding:8px 10px 2px}
+  .storage-wrap .tray-h span{display:none}
+  .storage-wrap .plan-scroll{flex:1 1 auto;min-height:0;overflow:hidden;padding:0;margin:0}
+  .storage-wrap .plan{height:100%;width:100%;aspect-ratio:auto!important;max-height:none}
+  .storage-wrap .plan-hint{display:none!important}
+  .storage-wrap .cat-legend{flex:none;padding-top:7px}
+  .storage-wrap .fold-panel{flex:none;margin-top:8px}
+  .storage-wrap details.fold-panel[open]{flex:0 1 auto;overflow-y:auto;max-height:42%;-webkit-overflow-scrolling:touch}
+}
