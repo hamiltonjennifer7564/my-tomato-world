@@ -23,13 +23,20 @@
     const body = document.createElement('div');
     function rows() {
       const out = [];
+      const tierName = (s, depth) => {
+        if (!depth) return '地点';
+        if (s.type === 'room') return '房间';
+        if (s.type === 'furniture') return '家具';
+        if (s.type === 'container') return '收纳位';
+        return '空间';
+      };
       const walk = (parentId, depth) => {
         model.children(parentId).forEach((s) => {
           out.push(
-            '<button type="button" class="treepick' + (s.id === selected ? ' on' : '') + '" data-pick="' + s.id + '" style="padding-left:' + (10 + depth * 18) + 'px">' +
+            '<button type="button" class="treepick tier-' + Math.min(depth, 3) + (s.id === selected ? ' on' : '') + '" data-pick="' + s.id + '" style="padding-left:' + (10 + depth * 18) + 'px">' +
             '<span class="ic">' + esc(s.icon || '📦') + '</span>' +
             '<span class="nm">' + esc(s.name) + '</span>' +
-            '<span class="ct">' + (model.countIn(s.id) ? model.countIn(s.id) + ' 件' : '') + '</span>' +
+            '<span class="tier-label">' + tierName(s, depth) + '</span>' +
             '</button>'
           );
           walk(s.id, depth + 1);
@@ -81,10 +88,13 @@
   /* ---------------- 物品表单 ---------------- */
   ui.itemForm = function (opts = {}) {
     const editing = opts.item || null;
+    const route = MTW.router && MTW.router.current;
+    const routeSpaceId = route && route.name === 'space' && route.args ? route.args[0] : '';
+    const currentSpaceId = opts.currentSpaceId || opts.presetSpaceId || routeSpaceId || '';
     const state = {
       photo: editing ? editing.photo : '',
       catId: editing ? editing.catId : '',
-      spaceId: editing ? editing.spaceId : (opts.presetSpaceId || ''),
+      spaceId: editing ? editing.spaceId : (opts.presetSpaceId || routeSpaceId || ''),
       scenes: editing ? (editing.scenes || []).slice() : [],
       suggestion: null,
       locs: [],
@@ -99,8 +109,23 @@
       walk(null, 0);
       return out.join('');
     };
+    const catRows = () => {
+      const out = [];
+      const walk = (pid, depth, path) => model.cats().filter((c) => c.parentId === pid).forEach((c) => {
+        const full = path.concat(c.name);
+        out.push('<button type="button" class="cat-option depth-' + Math.min(depth, 3) + (c.id === state.catId ? ' selected' : '') + '" data-cat="' + c.id + '" title="' + esc(full.join(' › ')) + '"><span class="cat-mark">' + (c.id === state.catId ? '✓' : '') + '</span><span class="cat-row-name">' + esc(c.name) + '</span><small>' + esc(full.join(' › ')) + '</small></button>');
+        walk(c.id, depth + 1, full);
+      });
+      walk(null, 0, []);
+      return out.join('');
+    };
 
     const body =
+      '<div class="field full location-first"><label>第一步 · 选择存放位置 <span class="req">*</span></label>' +
+      (currentSpaceId && model.space(currentSpaceId) ? '<div class="current-location"><span>当前位置</span><b>' + esc(model.pathText(currentSpaceId)) + '</b><button type="button" data-use-current="1">使用此位置</button></div>' : '') +
+      '<button type="button" class="input location-select" id="f-space">' +
+      (state.spaceId ? '<span class="location-path">' + esc(model.pathText(state.spaceId)) + '</span>' : '<span class="location-placeholder">先选择地点、房间或具体收纳位</span>') +
+      '<span class="location-action">选择 ›</span></button><small class="location-help">按「地点 › 房间 › 家具 › 收纳位」逐层选择，位置会更好找。</small></div>' +
       '<div class="upload" id="phBtn">' +
       '<div class="up-ph" id="phPrev">' + (state.photo ? '<img src="' + state.photo + '">' : '📷') + '</div>' +
       '<div style="flex:1"><b>拍照 / 上传照片</b><small>不拍也能存，之后随时补</small></div>' +
@@ -109,11 +134,11 @@
       '<div class="form-grid" style="margin-top:14px">' +
       '<div class="field full"><label>物品名称 <span class="req">*</span></label>' +
       '<input class="input" id="f-name" placeholder="例如：65W 充电器" value="' + esc(editing ? editing.name : (opts.presetName || '')) + '"></div>' +
-      '<div class="field"><label>分类</label><select class="select" id="f-cat">' + catOptions() + '</select></div>' +
-      '<div class="field"><label>自定义分类（可选）</label><input class="input" id="f-catnew" placeholder="如：电子产品 › 配件"></div>' +
-      '<div class="field full"><label>存放位置 <span class="req">*</span></label>' +
-      '<button type="button" class="input" id="f-space" style="text-align:left;color:' + (state.spaceId ? 'var(--ink)' : 'var(--ink-3)') + '">' +
-      (state.spaceId ? esc(model.pathText(state.spaceId)) : '点击选择位置') + '</button></div>' +
+      '<div class="field full category-field"><label>分类 · 可先输入名称获取推荐，也可滚动列表手动选择</label>' +
+      '<select class="cat-native" id="f-cat" aria-hidden="true" tabindex="-1">' + catOptions() + '</select>' +
+      '<div class="cat-scroll" id="catScroll">' + catRows() + '</div>' +
+      '<div id="catSmart" class="category-suggestions"></div>' +
+      '<input class="input" id="f-catnew" placeholder="自定义分类（可选），例如：电子产品 › 配件"></div>' +
       '<div class="field"><label>数量</label><input class="input" id="f-qty" type="number" min="0" value="' + (editing ? editing.qty : 1) + '"></div>' +
       '<div class="field"><label>使用频率</label><select class="select" id="f-freq">' +
       FREQ.map((f) => '<option value="' + f[0] + '"' + ((editing ? editing.freq : 'normal') === f[0] ? ' selected' : '') + '>' + f[1] + '（' + f[2] + '）</option>').join('') +
@@ -123,10 +148,10 @@
       ['出门必带', '旅行用品', '学习用品', '运动装备'].map((s) => '<button type="button" class="chip' + (state.scenes.includes(s) ? ' on' : '') + '" data-scene="' + s + '">' + s + '</button>').join('') +
       '</div></div>' +
       '<div class="field full"><label>备注</label><textarea class="textarea" id="f-notes" placeholder="例如：白色，和银行卡放在一起">' + esc(editing ? editing.notes : '') + '</textarea></div>' +
-      '</div>' +
-      '<div id="suggestBox"></div>';
+      '</div><div id="suggestBox" class="location-suggestions"></div>';
 
     const m = ui.modal({
+      cls: 'item-form-modal',
       title: editing ? '编辑物品' : '记一件物品',
       body,
       actions: [
@@ -164,6 +189,7 @@
       onMount: (root, close) => {
         const nameEl = root.querySelector('#f-name');
         const box = root.querySelector('#suggestBox');
+        const catSmart = root.querySelector('#catSmart');
 
         // 拍照
         root.querySelector('#phBtn').addEventListener('click', () => util.pickImage((data) => {
@@ -186,12 +212,10 @@
             freq: root.querySelector('#f-freq').value, scenes: state.scenes,
           });
           state.locs = locs;
+          catSmart.innerHTML = s ? '<div class="suggest category-smart"><div class="sh">' + util.icon('spark') + '智能分类建议</div>' +
+            '<p>「' + esc(nameEl.value.trim()) + '」可以归到 <b>' + esc(s.path.join(' › ')) + '</b>。</p>' +
+            '<div class="opts"><button type="button" class="opt" data-use-cat="' + esc(s.path.join('|')) + '">采用推荐分类</button></div></div>' : '';
           let html = '';
-          if (s) {
-            html += '<div class="suggest"><div class="sh">' + util.icon('spark') + '分类建议</div>' +
-              '<p>' + esc(s.reason) + '，建议归到 <b>' + esc(s.path.join(' › ')) + '</b>。</p>' +
-              '<div class="opts"><button type="button" class="opt" data-use-cat="' + esc(s.path.join('|')) + '">采用这个分类</button></div></div>';
-          }
           if (locs.length && nameEl.value.trim().length >= 2) {
             html += '<div class="suggest" style="margin-top:10px"><div class="sh">' + util.icon('pin') + '放哪儿更顺手</div>' +
               '<p>按使用频率、同类物品和你平时的习惯，推荐：</p><div class="opts">' +
@@ -203,11 +227,11 @@
         nameEl.addEventListener('input', util.debounce(refresh, 260));
         root.querySelector('#f-freq').addEventListener('change', refresh);
 
-        box.addEventListener('click', (e) => {
+        root.addEventListener('click', (e) => {
           const c = e.target.closest('[data-use-cat]');
           if (c) {
             const id = model.ensureCatPath(c.dataset.useCat.split('|'));
-            root.querySelector('#f-cat').value = id;
+            setCategory(id);
             ui.toast('已采用建议分类');
             refresh();
           }
@@ -215,11 +239,25 @@
           if (l) {
             state.spaceId = l.dataset.useLoc;
             const btn = root.querySelector('#f-space');
-            btn.textContent = model.pathText(state.spaceId);
+            btn.innerHTML = '<span class="location-path">' + esc(model.pathText(state.spaceId)) + '</span><span class="location-action">选择 ›</span>';
             btn.style.color = 'var(--ink)';
             ui.toast('位置已更新为建议位置');
           }
         });
+
+        root.querySelector('#catScroll').addEventListener('click', (e) => {
+          const row = e.target.closest('[data-cat]');
+          if (row) setCategory(row.dataset.cat);
+        });
+
+        function setCategory(id) {
+          root.querySelector('#f-cat').value = id;
+          root.querySelectorAll('[data-cat]').forEach((row) => {
+            const on = row.dataset.cat === id;
+            row.classList.toggle('selected', on);
+            row.querySelector('.cat-mark').textContent = on ? '✓' : '';
+          });
+        }
 
         root.querySelector('#f-space').addEventListener('click', () => {
           ui.pickSpace({
@@ -227,9 +265,15 @@
             onPick: (id) => {
               state.spaceId = id;
               const btn = root.querySelector('#f-space');
-              btn.textContent = model.pathText(id); btn.style.color = 'var(--ink)';
+              btn.innerHTML = '<span class="location-path">' + esc(model.pathText(id)) + '</span><span class="location-action">选择 ›</span>';
             },
           });
+        });
+        const useCurrent = root.querySelector('[data-use-current]');
+        if (useCurrent) useCurrent.addEventListener('click', () => {
+          state.spaceId = currentSpaceId;
+          const btn = root.querySelector('#f-space');
+          btn.innerHTML = '<span class="location-path">' + esc(model.pathText(currentSpaceId)) + '</span><span class="location-action">选择 ›</span>';
         });
 
         root.querySelectorAll('[data-scene]').forEach((b) => b.addEventListener('click', () => {
@@ -240,7 +284,7 @@
           refresh();
         }));
 
-        if (editing) refresh();
+        refresh();
       },
     });
     return m;
