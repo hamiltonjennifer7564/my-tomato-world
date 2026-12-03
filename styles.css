@@ -2490,7 +2490,25 @@ iframe[id^="nl-badge"],
 .mcal-more:hover{text-decoration:underline}
 .mcal.week{cursor:default}
 .recent{display:none}
-.home-bottom{grid-template-columns:minmax(0,1fr) 240px;gap:14px;margin-bottom:16px}
+/* 注意：这条只能管桌面——之前没写媒体查询、又排在文件靠后，
+   把 @media(max-width:860px) 里「手机单列」的规则盖掉了，
+   手机上日历被挤进倒数日旁边的窄条里。改成只在 ≥861px 生效。 */
+@media (min-width:861px){
+  .home-bottom{grid-template-columns:minmax(0,1fr) 240px;gap:14px;margin-bottom:16px}
+}
+/* 手机端日历：整卡占满一行，格子按 7 列均分，圆圈数字大小随屏宽收放 */
+@media (max-width:720px){
+  .home-bottom{gap:14px;margin-bottom:20px}
+  .mcal-head b{font-size:16px}
+  .mcal-dow{margin:10px 0 2px}
+  .mcal-grid{gap:2px}
+  .mcal-day{padding:2px 0}
+  .mcal-day .d{width:32px;height:32px;font-size:13px}
+}
+@media (max-width:380px){
+  .cal-card{padding:13px 10px 15px}
+  .mcal-day .d{width:28px;height:28px;font-size:12px}
+}
 .todo-card{margin-bottom:16px}
 .place-row{margin-bottom:18px}
 .pt-meta{display:none}
