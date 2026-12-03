@@ -87,6 +87,23 @@
   const QUICK_ICONS = ['📦', '🧺', '🗃️', '🗄️', '🧳', '🧴', '👕', '👖', '🧥', '🧣', '🧢', '👟', '📚', '✏️', '🔌', '🎧', '🪴', '🧸', '🧼', '🧹', '🍱', '🧦'];
   const COMMON_STORAGE = [['收纳盒', '🗃️'], ['抽屉', '🗄️'], ['收纳篮', '🧺']];
   const STORAGE_WORD = /收纳|抽屉|鞋盒|盒子|盒|箱|篮|柜|袋/;
+
+  /* 物品大类 → 边框颜色（第三级画布按品类区分物品卡） */
+  const CAT_COLORS = {
+    '电子产品': '#3E9B4F', '食品饮料': '#D64541', '证件与卡片': '#3B76C4', '衣物鞋帽': '#8B5FBF',
+    '书籍文具': '#9A6B3F', '护肤化妆': '#E58BB1', '药品健康': '#2A9D8F', '生活杂物': '#8A8F98',
+    '运动户外': '#E8833A', '纪念收藏': '#C9A227',
+  };
+  const CAT_FALLBACK = ['#4C9AFF', '#FF8A5B', '#7C6BD9', '#5BB5A2', '#D96BA0', '#A3B93B', '#6B8DD9', '#C96F4A'];
+  function catColorOf(it) {
+    const path = model.catPath(it && it.catId);
+    if (!path.length) return '';
+    const top = path[0].name;
+    if (CAT_COLORS[top]) return CAT_COLORS[top];
+    let h = 0;
+    for (const ch of top) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return CAT_FALLBACK[h % CAT_FALLBACK.length];
+  }
   function readQuickPresets() {
     try {
       const data = JSON.parse(localStorage.getItem(QUICK_PRESET_KEY) || '[]');
@@ -443,8 +460,9 @@
       const rear = isStorage ? Math.min(7, itemLayout.slice(i + 1).filter((other) => overlaps(base, other)).length) : 0;
       const x = util.clamp(base.x - rear * 1.7, w / 2, 100 - w / 2);
       const y = util.clamp(base.y - rear * 1.4, h / 2, 100 - h / 2);
+      const cc = catColorOf(it);
       return '<button class="ichip' + (has ? '' : ' auto') + '" data-ichip="' + it.id + '"' +
-        ' style="left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%;z-index:' + (i + 12) + ';--back-x:-' + (rear * 12) + 'px;--back-y:-' + (rear * 10) + 'px;--back-z:-' + (rear * 6) + 'px;--rear-opacity:' + (1 - rear * 0.045).toFixed(3) + ';--rear-shadow:' + (0.18 - rear * 0.012).toFixed(3) + '"' +
+        ' style="left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%;z-index:' + (i + 12) + ';--back-x:-' + (rear * 12) + 'px;--back-y:-' + (rear * 10) + 'px;--back-z:-' + (rear * 6) + 'px;--rear-opacity:' + (1 - rear * 0.045).toFixed(3) + ';--rear-shadow:' + (0.18 - rear * 0.012).toFixed(3) + (cc ? ';--cat-c:' + cc : '') + '"' +
         ' title="' + esc(it.name) + '">' +
         '<span class="ic-ph">' + (it.photo ? '<img src="' + it.photo + '" alt="">' : esc(it.emoji || util.emojiOf(it.name))) + '</span>' +
         '<span class="ic-nm">' + esc(it.name) + '</span>' +
@@ -681,6 +699,28 @@
         '</details>');
 
     root.innerHTML = html;
+
+    /* 第三级收纳页：整体包一层，手机端靠它做一屏布局；顺带生成分类颜色图例 */
+    if (isStorageSpace) {
+      const wrap = document.createElement('div');
+      wrap.className = 'storage-wrap';
+      while (root.firstChild) wrap.appendChild(root.firstChild);
+      root.appendChild(wrap);
+      const seen = new Map();
+      model.itemsIn(id, true).forEach((it) => {
+        const p = model.catPath(it.catId);
+        if (!p.length) return;
+        const c = catColorOf(it);
+        if (c && !seen.has(p[0].name)) seen.set(p[0].name, c);
+      });
+      if (seen.size) {
+        const ps = wrap.querySelector('.plan-scroll');
+        if (ps) ps.insertAdjacentHTML('afterend',
+          '<div class="cat-legend"><span class="cl-t">分类颜色</span>' +
+          Array.from(seen, ([n, c]) => '<span class="cl-i"><i style="border-color:' + c + ';background:' + c + '"></i>' + esc(n) + '</span>').join('') +
+          '</div>');
+      }
+    }
 
     const planEl = root.querySelector('#plan');
     const paletteEl = root.querySelector('#palette');
