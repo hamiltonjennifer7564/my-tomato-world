@@ -40,6 +40,8 @@
       '<button class="btn ghost" id="btn-export">' + util.icon('dl') + '导出</button></div>' +
       '<div class="row"><div class="tx"><b>从备份恢复</b><small>会覆盖当前数据</small></div>' +
       '<button class="btn ghost" id="btn-import">' + util.icon('ul') + '导入</button></div>' +
+      '<div class="row"><div class="tx"><b>截图展示</b><small>载入示例地点、物品和计划，会覆盖当前数据</small></div>' +
+      '<button class="btn primary" id="btn-demo">载入演示数据</button></div>' +
       '<div class="row"><div class="tx"><b>当前数据量</b><small>' + stats.items + ' 件物品 · ' + stats.spaces + ' 个空间 · 约 ' + usage + ' MB</small></div></div>' +
       '</div>' +
 
@@ -61,9 +63,12 @@
       '</div>' +
 
       '<div class="card set-card">' +
-      '<h3>关于</h3><div class="desc">My Tomato World · v' + MTW.version + '</div>' +
+      '<h3>关于与支持</h3><div class="desc">My Tomato World · v' + MTW.version + '</div>' +
       '<div class="row"><div class="tx"><b>设计原则</b><small>快速记录 · 少填字段 · 不丢失 · 不过载</small></div></div>' +
       '<div class="row"><div class="tx"><b>数据归属</b><small>全部在你本机，不上传服务器</small></div></div>' +
+      '<div class="row"><div class="tx"><b>帮助与反馈</b><small>微信号：f1821223106</small></div>' +
+      '<a class="btn ghost support-link" href="#support-link" id="supportLink">复制微信号</a></div>' +
+      '<div class="tiny muted">有问题或建议，点「复制微信号」加我微信，添加时请备注「番茄世界」。</div>' +
       '<div class="row"><div class="tx"><b>危险操作</b><small>清空后会用示例数据重新开始</small></div>' +
       '<button class="btn danger" id="btn-reset">重置</button></div>' +
       '</div>' +
@@ -138,6 +143,44 @@
         fr.readAsText(f);
       };
       input.click();
+    });
+
+    root.querySelector('#btn-demo').addEventListener('click', () => {
+      ui.confirm(
+        '载入演示数据？',
+        '这会覆盖当前地点、空间、物品、计划和设置，并换成一套示例数据。操作无法撤销；建议先导出备份。',
+        async () => {
+          try {
+            await model.resetAll();
+            ui.toast('演示数据已载入');
+            MTW.router.go('#/home');
+          } catch (err) {
+            ui.toast(err.message || '演示数据载入失败');
+          }
+        },
+        '覆盖并载入'
+      );
+    });
+
+    root.querySelector('#supportLink').addEventListener('click', async (e) => {
+      e.preventDefault();
+      const wx = 'f1821223106';
+      try {
+        await navigator.clipboard.writeText(wx);
+        ui.toast('微信号已复制：' + wx);
+      } catch (err) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = wx;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          ui.toast('微信号已复制：' + wx);
+        } catch (err2) {
+          ui.toast('微信号：' + wx);
+        }
+      }
     });
 
     root.querySelector('#btn-reset').addEventListener('click', () => {
