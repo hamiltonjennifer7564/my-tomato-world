@@ -2732,3 +2732,62 @@ body{overflow-x:clip}
   .shelf-layout-tools button{width:32px;height:32px}
   .items-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Canvas v32: quiet line-art storage interiors, readable shelf depth and clear actions. */
+.board-bar .canvas-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.canvas-actions .btn{min-height:40px;white-space:nowrap}
+.quick-presets{display:grid;gap:9px;margin:0 0 12px;padding:10px 12px;border:1px solid rgba(126,104,79,.12);border-radius:14px;background:rgba(255,253,248,.72)}
+.reco-group{display:grid;grid-template-columns:82px minmax(0,1fr);align-items:start;gap:7px}
+.reco-group .reco-lb{padding-top:8px;font-size:11px;font-weight:750;color:#877a69;white-space:nowrap}
+.reco-list{display:flex;gap:6px;min-width:0;overflow-x:auto;padding:1px 1px 4px;scrollbar-width:thin;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.reco-list .reco{display:inline-flex;align-items:center;gap:5px;min-height:32px;flex:none;padding:6px 10px;border:1px solid rgba(147,126,99,.18);border-radius:999px;background:rgba(255,255,255,.83);color:#695c4d;font-size:11px;white-space:nowrap}
+.reco-list .reco:hover{border-color:#D9BDA1;background:#fffaf3;color:#8F4B3A}
+.reco-list .reco-ic{font-size:13px;line-height:1}
+.reco-list .reco-custom{border-style:dashed;background:transparent;color:#8F4B3A;font-weight:700}
+.plan.storage-3d,
+.plan.storage-3d.skin-cabinet,.plan.storage-3d.skin-bookshelf,.plan.storage-3d.skin-wardrobe,
+.plan.storage-3d.skin-shoerack,.plan.storage-3d.skin-fridge,.plan.storage-3d.skin-dresser,
+.plan.storage-3d.skin-desk,.plan.storage-3d.skin-storage{
+  --storage-frame:#D8D3C9;--storage-shelf:#F0EDE5;--storage-depth:29px;--storage-back-z:-29px;
+  background:#FAF9F6;border:4px solid #E6E2D9;border-radius:16px;
+  box-shadow:0 10px 24px rgba(69,60,48,.09),inset 0 0 0 1px rgba(255,255,255,.92);
+  perspective:720px;perspective-origin:50% 43%;
+}
+.plan.storage-3d.skin-desk,.plan.storage-3d.skin-dresser,.plan.storage-3d.skin-shoerack{--storage-depth:27px;--storage-back-z:-27px}
+.plan.storage-3d.skin-wardrobe,.plan.storage-3d.skin-fridge{--storage-depth:30px;--storage-back-z:-30px}
+.shelf-structure{inset:4%;transform:translateZ(-10px)}
+.shelf-cells{gap:10px;padding:4px;transform:rotateX(1deg)}
+.shelf-cell{overflow:visible;background:transparent!important;border:0!important;box-shadow:none!important}
+.shelf-cell::before,.shelf-cell::after{content:none!important;display:none!important}
+.shelf-back{inset:3px!important;border:1px solid rgba(126,116,99,.11)!important;border-radius:5px!important;
+  background:linear-gradient(180deg,#F7F5F0 0%,#F4F2EC 100%)!important;
+  box-shadow:inset 0 9px 15px rgba(85,76,63,.045)!important}
+.shelf-top{border:1px solid #D8D4CB!important;border-bottom-color:#C9C4BA!important;border-radius:4px 4px 0 0!important;
+  background:linear-gradient(180deg,#FFFFFF 0%,#F1EFE8 72%,#E8E5DD 100%)!important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.95),0 6px 9px rgba(73,66,55,.11)!important}
+.shelf-floor{border:1px solid #D8D4CB!important;border-top-color:#F8F7F3!important;border-radius:0 0 4px 4px!important;
+  background:linear-gradient(180deg,#ECE9E1 0%,#F4F2EC 62%,#E2DED5 100%)!important;
+  box-shadow:inset 0 4px 7px rgba(85,76,63,.06),0 -4px 8px rgba(73,66,55,.09)!important}
+.shelf-side{border:1px solid rgba(164,157,144,.35)!important;background:linear-gradient(90deg,#ECE9E1,#F5F3ED)!important;
+  box-shadow:inset 4px 0 7px rgba(85,76,63,.045)!important}
+.shelf-front{left:-1px;right:-1px;bottom:-3px;height:8px;border:1px solid #D2CEC4;border-radius:2px;
+  background:linear-gradient(180deg,#FFFFFF 0 18%,#D8D4CB 28%,#C9C5BB 100%)!important;
+  box-shadow:0 5px 9px rgba(65,59,49,.16)!important}
+.shelf-frame{border:5px solid #E4E0D7!important;border-radius:9px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),0 5px 11px rgba(67,59,47,.08)!important}
+.desk-paper,.desk-pen-cup,.desk-tray{display:none!important}
+.plan.storage-3d .ichip{opacity:var(--rear-opacity,1);filter:none;box-shadow:0 6px 12px rgba(48,42,34,var(--rear-shadow,.16)),0 1px 2px rgba(48,42,34,.12)!important}
+.plan.storage-3d .ichip .ic-ph{filter:drop-shadow(0 3px 3px rgba(45,40,33,.17))}
+.plan.storage-3d .ichip.active,.plan.storage-3d .ichip.revealed{opacity:1;box-shadow:0 15px 22px rgba(45,39,31,.23),0 0 0 2px rgba(255,255,255,.94)!important}
+@media(max-width:720px){
+  .board-bar .canvas-actions{order:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px}
+  .board-bar .canvas-actions .btn{width:100%;min-height:44px;padding:8px 10px;font-size:12px}
+  .board-bar>[data-orient]{order:2}
+  .shelf-cells{gap:8px;padding:3px}
+  .plan.storage-3d{--storage-depth:26px;--storage-back-z:-26px;border-width:4px;perspective:600px}
+  .plan.storage-3d.skin-wardrobe,.plan.storage-3d.skin-fridge{--storage-depth:28px;--storage-back-z:-28px}
+  .plan.storage-3d.skin-desk,.plan.storage-3d.skin-dresser,.plan.storage-3d.skin-shoerack{--storage-depth:24px;--storage-back-z:-24px}
+  .shelf-front{height:7px;box-shadow:0 4px 7px rgba(65,59,49,.16)!important}
+  .reco-group{grid-template-columns:70px minmax(0,1fr);gap:5px}
+  .quick-presets{padding:9px 9px}
+  .reco-list .reco{min-height:34px;padding:6px 9px}
+}
