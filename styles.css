@@ -2791,3 +2791,89 @@ body{overflow-x:clip}
   .quick-presets{padding:9px 9px}
   .reco-list .reco{min-height:34px;padding:6px 9px}
 }
+
+/* ============================================================
+   Canvas v34 · 纵深强化（Muse 手工调校）
+   v32 把柜体洗成近白色后明暗几乎没差，平面感来自「五个面同色」。
+   本块不改简约线条方向，只拉开每个格子的五个面：
+   顶面最暗（背光）→ 侧墙左亮右暗 → 背板上暗下亮 → 层板面最亮
+   → 板前沿中灰 + 向下投影；物品加脚下接触影。
+   ============================================================ */
+.plan.storage-3d,
+.plan.storage-3d.skin-cabinet,.plan.storage-3d.skin-bookshelf,.plan.storage-3d.skin-wardrobe,
+.plan.storage-3d.skin-shoerack,.plan.storage-3d.skin-fridge,.plan.storage-3d.skin-dresser,
+.plan.storage-3d.skin-desk,.plan.storage-3d.skin-storage{
+  --storage-depth:36px;--storage-back-z:-36px;
+  perspective:820px;
+}
+.plan.storage-3d.skin-wardrobe,.plan.storage-3d.skin-fridge{--storage-depth:38px;--storage-back-z:-38px}
+.plan.storage-3d.skin-desk,.plan.storage-3d.skin-dresser,.plan.storage-3d.skin-shoerack{--storage-depth:33px;--storage-back-z:-33px}
+.shelf-cells{transform:rotateX(2.5deg)}
+/* 背板：光从左上进来——顶部被顶板遮出一条渐深的影，左亮右稍暗，底部有层板反光 */
+.shelf-back{
+  background:linear-gradient(180deg,#E9E5DA 0%,#F4F1EA 30%,#F7F4EE 72%,#EFEAE0 100%)!important;
+  box-shadow:
+    inset 0 18px 22px rgba(74,63,47,.20),
+    inset 14px 0 20px rgba(74,63,47,.06),
+    inset -14px 0 20px rgba(74,63,47,.11),
+    inset 0 -12px 16px rgba(74,63,47,.09)!important;
+}
+/* 顶面（天花板下表面）：全场最暗的横面，并往背板投下一道软影 */
+.shelf-top{
+  background:linear-gradient(180deg,#B7B0A0 0%,#CFC9BA 68%,#DDD8CC 100%)!important;
+  border-color:#B3AC9C!important;
+  box-shadow:inset 0 -3px 6px rgba(255,255,255,.35),0 12px 18px rgba(74,63,47,.24)!important;
+}
+/* 层板面：全场最亮的横面，越往里（上边）略收暗，像光落在板面上 */
+.shelf-floor{
+  background:linear-gradient(180deg,#E3DED2 0%,#F6F3EC 46%,#FFFFFF 100%)!important;
+  border-color:#CFC9BB!important;border-top-color:#FFFFFF!important;
+  box-shadow:inset 0 8px 12px rgba(74,63,47,.13),inset 0 -2px 3px rgba(255,255,255,.9)!important;
+}
+/* 侧墙：左墙受光、右墙背光，左右一拉开，盒子立刻站起来 */
+.shelf-side-left{
+  background:linear-gradient(90deg,#F8F6F0,#EAE5D9)!important;
+  box-shadow:inset -6px 0 10px rgba(74,63,47,.08)!important;
+}
+.shelf-side-right{
+  background:linear-gradient(90deg,#D8D1C0,#C6BFAE)!important;
+  box-shadow:inset 8px 0 12px rgba(74,63,47,.16)!important;
+}
+/* 板前沿：中灰立面 + 顶部一条高光线 + 向下投影到下一格背板 */
+.shelf-front{
+  height:11px;bottom:-4px;
+  border-color:#B9B2A2!important;border-top:1px solid #FFFFFF!important;
+  background:linear-gradient(180deg,#E7E2D6 0%,#CFC8B8 55%,#BDB4A1 100%)!important;
+  box-shadow:0 9px 14px rgba(74,63,47,.22)!important;
+}
+/* 外框：框内侧顶部压一条影，整个柜口像凹进去的 */
+.shelf-frame{
+  box-shadow:inset 0 16px 24px rgba(74,63,47,.13),inset 0 0 0 1px rgba(255,255,255,.95),0 8px 18px rgba(67,59,47,.12)!important;
+}
+/* 物品：脚下接触影（椭圆软影）+ 更实的垂落投影，不再像贴纸 */
+.plan.storage-3d .ichip{
+  box-shadow:0 12px 18px rgba(59,50,40,.20),0 3px 5px rgba(59,50,40,.16)!important;
+}
+.plan.storage-3d .ichip::after{
+  content:"";position:absolute;left:13%;right:13%;bottom:-7px;height:11px;border-radius:50%;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(59,50,40,.34),rgba(59,50,40,0) 68%);
+  filter:blur(1.5px);z-index:-1;pointer-events:none;
+}
+.plan.storage-3d .ichip .ic-ph{filter:drop-shadow(0 5px 4px rgba(45,40,33,.26))}
+/* 手机端：屏幕小、对比更容易被吃掉，纵深再加重一档 */
+@media(max-width:720px){
+  .plan.storage-3d{--storage-depth:31px;--storage-back-z:-31px;perspective:640px}
+  .plan.storage-3d.skin-wardrobe,.plan.storage-3d.skin-fridge{--storage-depth:33px;--storage-back-z:-33px}
+  .plan.storage-3d.skin-desk,.plan.storage-3d.skin-dresser,.plan.storage-3d.skin-shoerack{--storage-depth:29px;--storage-back-z:-29px}
+  .shelf-back{
+    box-shadow:
+      inset 0 20px 24px rgba(74,63,47,.26),
+      inset 12px 0 18px rgba(74,63,47,.08),
+      inset -12px 0 18px rgba(74,63,47,.14),
+      inset 0 -12px 16px rgba(74,63,47,.11)!important;
+  }
+  .shelf-top{box-shadow:inset 0 -3px 6px rgba(255,255,255,.35),0 13px 19px rgba(74,63,47,.30)!important}
+  .shelf-front{height:10px;box-shadow:0 10px 15px rgba(74,63,47,.27)!important}
+  .plan.storage-3d .ichip{box-shadow:0 13px 19px rgba(59,50,40,.24),0 3px 6px rgba(59,50,40,.19)!important}
+  .plan.storage-3d .ichip::after{background:radial-gradient(50% 50% at 50% 50%,rgba(59,50,40,.40),rgba(59,50,40,0) 68%)}
+}
