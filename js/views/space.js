@@ -706,11 +706,14 @@
     if (isStorageSpace) {
       const wrap = document.createElement('div');
       wrap.className = 'storage-wrap';
-      /* 只包到画布为止：下面的折叠清单留在包外，展开时不会挤压画布 */
-      for (const node of Array.from(root.childNodes)) {
-        wrap.appendChild(node);
-        if (node.nodeType === 1 && node.classList && node.classList.contains('plan-scroll')) break;
-      }
+      /* 一屏原则＝收纳画布完整呈现：标题→工具条→画布→图例 排在最前，
+         快捷条与物品托盘挪到画布之后，折叠清单不进包、留在页面下方 */
+      const kids = Array.from(root.childNodes);
+      const byClass = (cls) => kids.find((n) => n.nodeType === 1 && n.classList && n.classList.contains(cls));
+      ['plan-titlebar', 'board-bar', 'plan-scroll', 'quick-presets', 'tray'].forEach((cls) => {
+        const n = byClass(cls);
+        if (n) wrap.appendChild(n);
+      });
       if (root.firstChild) root.insertBefore(wrap, root.firstChild);
       else root.appendChild(wrap);
       const seen = new Map();
