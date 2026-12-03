@@ -2877,3 +2877,45 @@ body{overflow-x:clip}
   .plan.storage-3d .ichip{box-shadow:0 13px 19px rgba(59,50,40,.24),0 3px 6px rgba(59,50,40,.19)!important}
   .plan.storage-3d .ichip::after{background:radial-gradient(50% 50% at 50% 50%,rgba(59,50,40,.40),rgba(59,50,40,0) 68%)}
 }
+
+/* ============================================================
+   Canvas v35 · 纵深二轮（Muse）
+   v34 验收结论：真 3D 面在近正视角下被压成细条，顶面几乎看不见。
+   本轮改用「画出来的纵深」：直接在背板上画天花板投影带（上）
+   和地板反光带（下），任何角度、任何屏宽都成立；
+   再把格子整体微微下倾，让真顶面/层板面也露出来一点。
+   ============================================================ */
+.shelf-cells{transform:rotateX(4.5deg);transform-origin:50% 42%}
+/* 背板 = 盒子内壁：顶部一道天花板投影、底部一条地板反光、右侧比左侧暗 */
+.shelf-back{
+  background:
+    linear-gradient(180deg,rgba(74,63,47,.32) 0%,rgba(74,63,47,.13) 26%,rgba(74,63,47,0) 48%),
+    linear-gradient(0deg,rgba(255,255,255,.60) 0%,rgba(255,255,255,0) 24%),
+    linear-gradient(90deg,rgba(74,63,47,.07) 0%,rgba(74,63,47,0) 14%,rgba(74,63,47,0) 86%,rgba(74,63,47,.17) 100%),
+    linear-gradient(180deg,#E8E3D7 0%,#F6F3ED 55%,#EFE9DD 100%)!important;
+}
+/* 背板底部 = 地板面：亮带 + 顶部高光线，是「东西站在上面」的地平线 */
+.shelf-back::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:16%;
+  background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,#F5F1E8 34%,#E6DFCF 100%);
+  border-top:1px solid rgba(255,255,255,.95);
+  box-shadow:0 -7px 12px rgba(74,63,47,.12);
+  border-radius:0 0 5px 5px;
+}
+/* 板前沿再加厚：它是横向分隔的主角，投影要落到下一格的背板上 */
+.shelf-front{
+  height:13px;
+  box-shadow:0 13px 17px rgba(74,63,47,.26)!important;
+}
+/* 物品接触影再往下沉、摊大，像重量压在板面上 */
+.plan.storage-3d .ichip::after{bottom:-11px;left:9%;right:9%;height:13px}
+@media(max-width:720px){
+  .shelf-back{
+    background:
+      linear-gradient(180deg,rgba(74,63,47,.38) 0%,rgba(74,63,47,.16) 26%,rgba(74,63,47,0) 48%),
+      linear-gradient(0deg,rgba(255,255,255,.66) 0%,rgba(255,255,255,0) 24%),
+      linear-gradient(90deg,rgba(74,63,47,.09) 0%,rgba(74,63,47,0) 14%,rgba(74,63,47,0) 84%,rgba(74,63,47,.21) 100%),
+      linear-gradient(180deg,#E8E3D7 0%,#F6F3ED 55%,#EFE9DD 100%)!important;
+  }
+  .shelf-front{height:12px;box-shadow:0 14px 18px rgba(74,63,47,.31)!important}
+}
