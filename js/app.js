@@ -62,6 +62,16 @@
     const subEl = document.getElementById('pageSub');
     if (titleEl) titleEl.textContent = t[0];
     if (subEl) subEl.textContent = util.fmtCN(util.todayISO(), true) + ' · ' + util.weekCN(util.todayISO()) + ' · ' + t[1];
+    const bb = document.getElementById('backBtn');
+    if (bb) {
+      let target = '';
+      if (nav === 'space' && r.args && r.args[0]) {
+        const cur2 = model.space(r.args[0]);
+        if (cur2) target = cur2.parentId ? '#/space/' + cur2.parentId : '#/space';
+      }
+      bb.hidden = !target;
+      bb.dataset.target = target;
+    }
     const av = document.getElementById('avatarBtn');
     if (av) av.textContent = store.settings().avatar || '🍅';
     const chip = document.getElementById('storageChip');
@@ -139,6 +149,10 @@
   const sb = document.getElementById('searchBtn');
   if (sb) sb.onclick = () => openSearch('');
   MTW.openSearch = openSearch;
+
+  /* ---------------- 返回上一级（顶栏，仅手机端空间页显示） ---------------- */
+  const backBtnEl = document.getElementById('backBtn');
+  if (backBtnEl) backBtnEl.onclick = () => { if (backBtnEl.dataset.target) location.hash = backBtnEl.dataset.target; };
 
   /* ---------------- 提醒 ---------------- */
   const bell = document.getElementById('bellBtn');
