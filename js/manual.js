@@ -8,13 +8,26 @@
 
   const CARDS = [
     {
-      title: '首页：从地点开始',
-      img: '01-home.jpg',
-      lead: '首页以地点为入口，点击家、公司或宿舍，进入对应的平面图。',
+      title: '收纳主线：3 分钟上手',
+      lead: '番茄世界的核心是收纳，记住一条线就够了，其他功能都是配角。',
       steps: [
-        '顶上那条是<b>搜索框</b>，点一下就能搜东西（电脑上按 <kbd>Ctrl</kbd>+<kbd>K</kbd> 也行）。',
-        '<b>地点卡片</b>是主要入口：点开后查看房间平面图。',
-        '搜索、待办、日历和倒数日属于辅助功能，可从辅助入口使用。',
+        '第一层：<b>地点</b>——我的家、宿舍、公司，每个地点一张平面图。',
+        '第二层：<b>房间</b>——在平面图上点卧室、客厅，进到房间的白板。',
+        '第三层：<b>家具</b>——点衣柜、书桌，进到家具里面。',
+        '最后：点<b>「＋ 放物品」</b>把东西放进去；点<b>「＋ 放收纳」</b>先加抽屉、收纳盒，盒子里还能再放。',
+        '找东西时反着走就行：物品详情里会写清它在哪个房间、哪件家具、哪一格。',
+      ],
+      tip: '点手册上方的「▶ 新手引导」，它会发着光一步一步带你走完这条线。',
+    },
+    {
+      title: '首页与空间：从地点开始',
+      img: '01-home.jpg',
+      lead: '首页先看今天，找东西从「空间」进。',
+      steps: [
+        '<b>首页</b>是「今天」：整月日历、待办和倒数日都在这儿。',
+        '点底部<b>「空间」</b>：家、公司、宿舍这些<b>地点卡片</b>是主要入口，点开后查看房间平面图。',
+        '右上角的<b>搜索</b>能直接搜物品名字（电脑上按 <kbd>Ctrl</kbd>+<kbd>K</kbd> 也行）。',
+        '待办、日历、时间轴在底部「更多」里。',
       ],
       tip: '想记东西：点右下角那个红色 ＋。',
     },
@@ -23,7 +36,7 @@
       img: '02-add-item.jpg',
       lead: '把东西放进一个具体的格子里，以后才找得到。',
       steps: [
-        '点右下角 <b>＋</b> → 选「记一件物品」，或在空间页点「放东西」。',
+        '点右下角 <b>＋</b> → 选「记一件物品」，或在收纳空间里点「＋ 放物品」。',
         '表单顶部会显示<b>当前位置</b>，可一键使用，也可以重新选择。',
         '先选位置，再填<b>名字</b>；存放路径按层级展示：<br><b>我的家 › 卧室 › 衣柜</b>。',
         '输入「鞋」「跑鞋」等名称时，分类区会推荐类别；也可以滚动列表手动选择。',
@@ -83,16 +96,27 @@
       ],
     },
     {
-      title: '走进家具收纳空间',
+      title: '房间白板：拖家具、调大小',
+      lead: '房间这一层的白板，大小和家具位置都归你拖。',
+      steps: [
+        '<b>移动家具</b>：按住家具直接拖，松手自动记住，不用先进编辑模式。',
+        '<b>打开家具</b>：点一下（不拖）就进到它里面。',
+        '<b>调白板大小</b>：白板正下方有个虚线小把手，按住<b>上下拖</b>，白板实时变大变小，松手自动保存；手机上也可以用工具条里的「画布大小 － ＋」。',
+        '删家具：电脑右键、手机<b>长按 0.8 秒</b>，删之前都会先问你一句。',
+      ],
+    },
+    {
+      title: '走进收纳空间：衣柜里面',
       img: '07-room.jpg',
       lead: '点进衣柜、书桌或收纳盒，查看物品在空间中的摆放。',
       steps: [
-        '从地点平面图进入房间，再点床、衣柜或书桌，直接查看该家具内容。',
-        '画布默认<b>一层一格</b>，可用收纳格旁的加减按钮调整层数和格数。',
-        '物品有前后层级；拖动时会抬到前景，松手后位置与图层顺序会保存。',
-        '拖动物品右下角把手可调整大小；右键或长按可改图层或删除。',
-        '正面视图可按需增加左侧和右侧视图，各视图分别保存物品位置。',
-        '衣柜、书柜和其他柜体会显示不同的空间外观。',
+        '从平面图进房间，再点床、衣柜或书桌，进到家具里面。',
+        '上方<b>「收纳格 － ＋」</b>可以调层数和每层的格数。',
+        '<b>常放物品 / 常用收纳</b>是快捷按钮，点一下就放好；每组末尾的「＋ 自定义」能加你自己的。',
+        '物品边框按<b>分类上色</b>（衣物紫、书籍棕、电子绿……），画布下面的<b>图例</b>可以对照颜色找东西。',
+        '物品能<b>拖动</b>换位置，拖右下角小三角能调大小。',
+        '删物品：手机上<b>长按 0.8 秒</b>（会先问你一句），电脑上右键。',
+        '顶部可切换<b>正面 / 左侧 / 右侧</b>视图，柜子的每个面分开放。',
       ],
     },
     {
@@ -144,7 +168,7 @@
       '<div class="mc-head"><span class="mc-no">' + pad(i + 1) + '</span><h3>' + c.title + '</h3></div>' +
       (c.lead ? '<p class="mc-lead">' + c.lead + '</p>' : '') +
       '<ol class="mc-steps">' + c.steps.map((s) => '<li>' + s + '</li>').join('') + '</ol>' +
-      '<figure class="mc-shot"><img src="assets/guide/' + c.img + '" alt="' + c.title + '" loading="lazy" decoding="async"></figure>' +
+      (c.img ? '<figure class="mc-shot"><img src="assets/guide/' + c.img + '" alt="' + c.title + '" loading="lazy" decoding="async"></figure>' : '') +
       (c.tip ? '<p class="mc-tip">' + c.tip + '</p>' : '') +
       '</article>';
   }
@@ -159,6 +183,7 @@
     root.innerHTML =
       '<div class="manual-top">' +
       '<div class="mt-tx"><b>使用手册</b><span>上下滑动 · 停在中间那张最大</span></div>' +
+      '<button class="manual-guide" id="manualGuide">▶ 新手引导</button>' +
       '<button class="manual-x" id="manualClose" aria-label="关闭">✕</button>' +
       '</div>' +
       '<div class="manual-scroll" id="manualScroll">' +
@@ -172,6 +197,10 @@
     scrollEl = root.querySelector('#manualScroll');
     cards = Array.prototype.slice.call(root.querySelectorAll('.mcard'));
     root.querySelector('#manualClose').addEventListener('click', close);
+    root.querySelector('#manualGuide').addEventListener('click', () => {
+      close();
+      if (MTW.startTour) setTimeout(() => MTW.startTour(true), 250);
+    });
     scrollEl.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     document.addEventListener('keydown', (e) => {

@@ -277,6 +277,7 @@
     const emojis = ['🍅', '🌸', '🐳', '🌿', '🍋', '🫧'];
     const body =
       '<p class="modal-sub">这是属于你自己的数字小屋。先告诉我怎么称呼你，之后随时可以在设置里改。</p>' +
+      '<p class="modal-sub" style="margin-top:8px;color:var(--tomato);font-weight:700;font-size:15px">🎉 恭喜你，成为一名新的番茄用户！</p>' +
       '<div class="field"><label>你的名字</label>' +
       '<input class="input" id="w-name" placeholder="例如：小满" maxlength="12"></div>' +
       '<div class="field" style="margin-top:14px"><label>挑一个头像</label>' +
@@ -291,7 +292,7 @@
       title: '欢迎来到你的番茄世界',
       body,
       actions: [
-        { label: '先随便看看', kind: 'ghost', onClick: async (close) => { close(); await store.setSettings({ onboarded: true }); } },
+        { label: '先随便看看', kind: 'ghost', onClick: async (close) => { close(); await store.setSettings({ onboarded: true, tourDone: true }); } },
         {
           label: '开始使用', kind: 'primary', onClick: async (close, root) => {
             const name = root.querySelector('#w-name').value.trim() || '我';
@@ -300,6 +301,8 @@
             MTW.refreshChrome();
             MTW.render();
             ui.toast('欢迎你，' + name + ' 🌿');
+            /* 取完名字 → 自动开始新手引导（只这一次） */
+            if (MTW.startTour) setTimeout(() => MTW.startTour(), 650);
           }
         },
       ],
@@ -312,7 +315,107 @@
         });
       },
     });
+    /* 新用户刚进来：先撒一把礼花 */
+    setTimeout(() => { if (ui.confetti) ui.confetti(); }, 350);
   }
+
+  /* ---------------- 新手引导：像游戏教程一样带着走一遍收纳主线 ----------------
+     只在新用户取完名字后自动开始一次（tourDone 记住）；手册里可重看。
+     步骤分两类：next = 看完点下一步；action = 点发光的目标、页面跳了自动继续。
+     目标找不到（比如示例数据被删）就自动跳过那一步，不卡住。 */
+  MTW.startTour = function (force) {
+    if (!force && store.settings().tourDone) return;
+    if (document.querySelector('.tour-card')) return;
+    const steps = [
+      { go: '#/home', sel: '.tabbar a[data-nav="space"]', mode: 'action',
+        title: '欢迎来到番茄世界 🍅',
+        body: '这里的东西都按你真实的家来放：先有地点，再有房间，房间里摆家具，家具里放东西。点下面发光的「空间」，咱们开始。' },
+      { go: '#/space', sel: '[data-go]', mode: 'action',
+        title: '先选一个地点',
+        body: '这是你的地点列表。点发光的「我的家」，打开它的平面图。' },
+      { sel: '.pcell[data-room], [data-label], [data-furn]', mode: 'action',
+        title: '这是平面图',
+        body: '图上每个房间、每件家具都能点。点一个房间进去看看，比如「宿舍」。' },
+      { sel: '#plan', mode: 'next',
+        title: '房间的白板',
+        body: '家具都摆在这块白板上：按住家具能拖动换位置；白板正下方有个小把手，上下拖能把白板调大调小。' },
+      { sel: '[data-furn]', mode: 'action',
+        title: '点开一件家具',
+        body: '点发光的家具（比如衣柜），进到最里面一层——真正放东西的地方。' },
+      { sel: '[data-add-here]', mode: 'next',
+        title: '往这里放物品',
+        body: '点「＋ 放物品」，就能把衣服、书、充电器放进这个柜子里，还能选分类、拍照片。' },
+      { sel: '[data-add-storage]', mode: 'next',
+        title: '还能套收纳',
+        body: '点「＋ 放收纳」能加抽屉、收纳盒；盒子点开，里面还能接着放物品，套几层都行。' },
+      { sel: '.quick-presets', mode: 'next',
+        title: '常放的东西，一点就放',
+        body: '这排是快捷按钮：衣服、书籍这些常放的，点一下就放好，不用每次打字。' },
+      { mode: 'finish',
+        title: '你已经会啦 🎉',
+        body: '记住这条主线就行：地点 › 房间 › 家具 › 往里放东西。忘了随时点右上角的手册，里面还能重看这段引导。' },
+    ];
+    let idx = 0, hlEl = null, onHash = null, dead = false;
+    const card = document.createElement('div');
+    card.className = 'tour-card';
+    card.innerHTML = '<div class="tour-step"></div><h3 class="tour-title"></h3><p class="tour-body"></p>' +
+      '<div class="tour-btns"><button type="button" class="btn ghost sm tour-skip">跳过引导</button>' +
+      '<button type="button" class="btn primary sm tour-next">下一步</button></div>';
+    document.body.appendChild(card);
+    const elStep = card.querySelector('.tour-step');
+    const elTitle = card.querySelector('.tour-title');
+    const elBody = card.querySelector('.tour-body');
+    const btnNext = card.querySelector('.tour-next');
+    const btnSkip = card.querySelector('.tour-skip');
+
+    function cleanup() {
+      if (hlEl) { hlEl.classList.remove('tour-hl'); hlEl = null; }
+      if (onHash) { window.removeEventListener('hashchange', onHash); onHash = null; }
+    }
+    function end(finished) {
+      dead = true; cleanup(); card.remove();
+      store.setSettings({ tourDone: true });
+      if (finished && ui.confetti) ui.confetti();
+    }
+    btnSkip.addEventListener('click', () => end(false));
+    btnNext.addEventListener('click', () => {
+      if (steps[idx] && steps[idx].mode === 'finish') { end(true); return; }
+      cleanup(); idx++; run();
+    });
+
+    function run() {
+      if (dead) return;
+      if (idx >= steps.length) { end(true); return; }
+      const st = steps[idx];
+      elStep.textContent = '新手引导 ' + (idx + 1) + ' / ' + steps.length;
+      elTitle.textContent = st.title;
+      elBody.textContent = st.body;
+      btnNext.textContent = st.mode === 'finish' ? '完成 🎉' : '下一步';
+      btnNext.style.display = st.mode === 'action' ? 'none' : '';
+      if (st.mode === 'finish' && ui.confetti) ui.confetti();
+      if (st.go && location.hash !== st.go) location.hash = st.go;
+      if (!st.sel) return;
+      let tries = 0;
+      const find = () => {
+        if (dead) return;
+        const t = document.querySelector(st.sel);
+        if (t) {
+          hlEl = t; t.classList.add('tour-hl');
+          try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { }
+          if (st.mode === 'action') {
+            const startHash = location.hash;
+            onHash = () => {
+              if (location.hash !== startHash) { cleanup(); idx++; setTimeout(run, 380); }
+            };
+            window.addEventListener('hashchange', onHash);
+          }
+        } else if (++tries < 8) setTimeout(find, 220);
+        else { idx++; run(); }
+      };
+      setTimeout(find, st.go ? 420 : 60);
+    }
+    run();
+  };
 
   /* ---------------- 启动 ---------------- */
   async function boot() {

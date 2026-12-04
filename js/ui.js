@@ -447,6 +447,42 @@
     });
   };
 
+  /* ---------------- 礼花：新用户欢迎 / 引导完成时撒一把 ---------------- */
+  ui.confetti = function () {
+    try {
+      const cv = document.createElement('canvas');
+      cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999';
+      document.body.appendChild(cv);
+      const cx = cv.getContext('2d');
+      cv.width = window.innerWidth; cv.height = window.innerHeight;
+      const colors = ['#E4572E', '#F2A03D', '#7FB069', '#E58BB1', '#3B76C4', '#C9A227', '#FF6B4A'];
+      const ps = [];
+      for (let i = 0; i < 160; i++) {
+        ps.push({
+          x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * 0.35,
+          w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+          vy: 2.2 + Math.random() * 2.8, vx: -1 + Math.random() * 2,
+          rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24,
+          c: colors[i % colors.length], ph: Math.random() * Math.PI * 2,
+        });
+      }
+      const t0 = performance.now();
+      (function frame(t) {
+        const el = t - t0;
+        cx.clearRect(0, 0, cv.width, cv.height);
+        let alive = false;
+        for (const p of ps) {
+          p.y += p.vy; p.x += p.vx + Math.sin(el / 280 + p.ph) * 0.7; p.rot += p.vr;
+          if (p.y < cv.height + 30) alive = true;
+          cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot);
+          cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cx.restore();
+        }
+        if (alive && el < 4200) requestAnimationFrame(frame); else cv.remove();
+      })(t0);
+    } catch (e) { }
+  };
+
   /* ---------------- 待办 ---------------- */
   ui.todoForm = function (opts = {}) {
     const t = opts.todo || null;
