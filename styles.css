@@ -3395,3 +3395,18 @@ body{overflow-x:clip}
   .board-bar .canvas-actions .btn{flex:1 1 0;margin-left:0;white-space:nowrap}
   .board-bar .plan-size-tools{flex:none;justify-content:flex-start}
 }
+
+/* ============================================================
+   Canvas v49 · 宿舍页三控件真正并成一行（Muse，据小方真机截图）
+   v48 没并成：canvas-actions 的 flex 基准还是内容宽（约310px），
+   加上步进条约170px 超过屏宽被挤到第二行；且 v43 给
+   plan-size-tools 留的 margin-left:auto 没清，它在第二行靠右。
+   本版：按钮组基准改 0、只占剩余宽度；步进条清掉 auto 边距，
+   按钮再缩到 30px，三者同行。
+   ============================================================ */
+@media(max-width:860px){
+  .board-bar .canvas-actions{flex:1 1 0;min-width:0}
+  .board-bar .canvas-actions .btn{padding:8px 6px}
+  .board-bar .plan-size-tools{flex:none;margin-left:0}
+  .board-bar .plan-size-tools button{width:30px;height:30px}
+}
