@@ -3357,3 +3357,24 @@ body{overflow-x:clip}
   .storage-wrap .reco-list .reco{min-height:28px;padding:4px 8px;font-size:12px}
   .storage-wrap .plan{height:calc(100dvh - 356px);min-height:300px;max-height:540px}
 }
+
+/* ============================================================
+   Canvas v47 · 顶栏返回键＋删面包屑＋帽子下架（Muse，据小方标注图）
+   - 顶栏标题左侧加返回键（#backBtn，app.js 在空间详情页按
+     父级设置目标）：仅手机端显示，桌面端不变；
+   - 手机端删掉标题区里的面包屑行（首页>我的家>宿舍>衣柜），
+     工具条与收纳格步进随之上移，桌面端面包屑保留；
+   - 衣柜「常放物品」去掉帽子（space.js），＋自定义顶到它
+     的位置、一行放完；芯片左右内边距再收 2px 保一行；
+   - 上方共省出约 52px，画布扣算常数 356→304，柜子随之长高。
+   ============================================================ */
+.backbtn{display:none}
+@media(max-width:860px){
+  .backbtn{display:grid;place-items:center;margin-right:2px;flex:none}
+  .backbtn[hidden]{display:none}
+  .backbtn svg{transform:rotate(180deg)}
+  .plan-titlebar .crumb2{display:none}
+  .storage-wrap .reco-list{gap:4px}
+  .storage-wrap .reco-list .reco{padding:4px 6px}
+  .storage-wrap .plan{height:calc(100dvh - 304px)}
+}
