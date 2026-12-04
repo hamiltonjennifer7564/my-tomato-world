@@ -3339,3 +3339,21 @@ body{overflow-x:clip}
   .storage-wrap .quick-presets{margin-top:10px}
   .storage-wrap .tray{margin-top:10px}
 }
+
+/* ============================================================
+   Canvas v46 · 常放快捷条回到画布上方＋画布高度按屏计算（Muse）
+   小方要求：常放物品/常用收纳要放在上面，同时空间仍要完整
+   呈现在手机一屏内。做法（仅手机端）：
+   - 顺序由 JS 调整为 标题→工具条→快捷条→画布→图例→托盘；
+   - 快捷条再压紧一档（内边距/芯片高/组间距都收小）；
+   - 画布高度 = 100dvh − 356px（扣掉顶栏+标题+工具条+快捷条
+     +图例的实占高度），300px 保底、540px 封顶；上方内容加
+     画布加图例正好一屏，托盘与清单往下滑可见。
+   ============================================================ */
+@media(max-width:860px){
+  .storage-wrap .quick-presets{margin:0 0 8px;padding:7px 9px;gap:5px}
+  .storage-wrap .reco-group .reco-lb{margin-bottom:3px}
+  .storage-wrap .reco-list{gap:5px}
+  .storage-wrap .reco-list .reco{min-height:28px;padding:4px 8px;font-size:12px}
+  .storage-wrap .plan{height:calc(100dvh - 356px);min-height:300px;max-height:540px}
+}
