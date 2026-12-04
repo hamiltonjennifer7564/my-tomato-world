@@ -706,11 +706,12 @@
     if (isStorageSpace) {
       const wrap = document.createElement('div');
       wrap.className = 'storage-wrap';
-      /* 一屏原则＝收纳画布完整呈现：标题→工具条→画布→图例 排在最前，
-         快捷条与物品托盘挪到画布之后，折叠清单不进包、留在页面下方 */
+      /* 一屏原则＝收纳画布完整呈现：顺序为 标题→工具条→常放物品/
+         常用收纳→画布→图例→托盘，画布高度由 CSS 按屏高扣掉上方
+         固定区计算，保证上方内容加画布一屏看全；折叠清单不进包 */
       const kids = Array.from(root.childNodes);
       const byClass = (cls) => kids.find((n) => n.nodeType === 1 && n.classList && n.classList.contains(cls));
-      ['plan-titlebar', 'board-bar', 'plan-scroll', 'quick-presets', 'tray'].forEach((cls) => {
+      ['plan-titlebar', 'board-bar', 'quick-presets', 'plan-scroll', 'tray'].forEach((cls) => {
         const n = byClass(cls);
         if (n) wrap.appendChild(n);
       });
