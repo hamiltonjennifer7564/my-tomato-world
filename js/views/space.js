@@ -1393,7 +1393,10 @@
           try { el.setPointerCapture(ev.pointerId); } catch (err) { }
           /* 手机长按删除：本元素的 pointerdown 会 stopPropagation，
              全局的 bindQuickDelete 收不到，所以这里自己计时。
-             按住 560ms 不动 → 弹删除确认（和右键同一套流程）。 */
+             按住 800ms 不动 → 弹删除确认（和右键同一套流程）。
+             阈值从 560 放宽到 800，让「点一下进页」和「长按删除」
+             彻底分开；计时在 end 里松手即清（以前不清，慢一点的
+             点击会在进页之后又弹出删除确认，就是用户报的怪 bug）。 */
           if (ev.pointerType !== 'mouse') {
             if (hold) clearTimeout(hold);
             hold = setTimeout(() => {
@@ -1401,7 +1404,7 @@
               try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) { }
               const s = model.space(fid);
               if (s) ui.confirmDelete({ kind: 'space', id: fid, name: s.name }, () => deleteSpaceNow(fid));
-            }, 560);
+            }, 800);
           }
           ev.stopPropagation();
         });
@@ -1418,13 +1421,23 @@
           el.style.left = x + '%'; el.style.top = y + '%';
         });
         const end = async () => {
+          /* 松手先掐长按计时：以前这里不清，按得稍慢（超过阈值）
+             或进页之后计时到点，都会再弹一次删除确认。 */
+          if (hold) { clearTimeout(hold); hold = null; }
           if (!drag) return;
           const d = drag; drag = null;
           el.classList.remove('active');
           if (!d.moved) {
             // Pointer capture can swallow the browser's synthesized click on touch devices.
             // Navigate here on a tap so every furniture chip reliably opens its contents.
-            if (!MTW._carry && !isEditing()) location.hash = '#/space/' + fid;
+            if (!MTW._carry && !isEditing()) {
+              /* 导航前置拖拽标记 400ms：吞掉随后到来的 click，
+                 免得它落到重渲染后的新页面元素上造成二次乱跳
+                 （用户报的「点家具跳到别的空间」）。 */
+              root.dataset.dragged = '1';
+              setTimeout(() => { delete root.dataset.dragged; }, 400);
+              location.hash = '#/space/' + fid;
+            }
             return;
           }
           root.dataset.dragged = '1';
