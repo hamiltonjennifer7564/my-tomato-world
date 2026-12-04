@@ -329,7 +329,7 @@
     const steps = [
       { go: '#/home', sel: '.tabbar a[data-nav="space"]', mode: 'action',
         title: '欢迎来到番茄世界 🍅',
-        body: '这里的东西都按你真实的家来放：先有地点，再有房间，房间里摆家具，家具里放东西。点下面发光的「空间」，咱们开始。' },
+        body: '这里的东西都按你真实的家来放：先有地点，再有房间，房间里摆家具，家具里放东西。点发光的「空间」，咱们开始。' },
       { go: '#/space', sel: '[data-go]', mode: 'action',
         title: '先选一个地点',
         body: '这是你的地点列表。点发光的「我的家」，打开它的平面图。' },
@@ -398,7 +398,12 @@
       let tries = 0;
       const find = () => {
         if (dead) return;
-        const t = document.querySelector(st.sel);
+        /* 同一入口在手机是底部栏、电脑是左侧栏，另一个是隐藏的：
+           必须挑「看得见」的那个描边，不然高亮会落在隐藏元素上 */
+        let t = null;
+        document.querySelectorAll(st.sel).forEach((el) => {
+          if (!t && el.getClientRects().length) t = el;
+        });
         if (t) {
           hlEl = t; t.classList.add('tour-hl');
           try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { }
