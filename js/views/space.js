@@ -753,6 +753,39 @@
         store.upsert('spaces', Object.assign({}, sp, { gridRows: r }));
         applyPlanH();
       }, { signal: ctx.signal });
+
+      /* 客户需求（2026-12-04）：白板底部加拖动把手，上下拖直接调
+         白板大小，手机电脑都能用；与「画布大小」步进共用 gridRows */
+      const scrollWrap = planEl.closest('.plan-scroll');
+      if (scrollWrap && !root.querySelector('.plan-drag')) {
+        scrollWrap.insertAdjacentHTML('afterend',
+          '<div class="plan-drag" aria-label="拖动调整白板大小"><span class="pd-grip"></span><span>↕ 拖动调整白板大小</span></div>');
+        const handle = root.querySelector('.plan-drag');
+        let pd = null;
+        handle.addEventListener('pointerdown', (ev) => {
+          pd = { y: ev.clientY, rows: util.clamp(Number(sp.gridRows) || 14, 6, 24) };
+          try { handle.setPointerCapture(ev.pointerId); } catch (err) { }
+          ev.preventDefault();
+        });
+        handle.addEventListener('pointermove', (ev) => {
+          if (!pd) return;
+          const r = util.clamp(Math.round(pd.rows + (ev.clientY - pd.y) / 30), 6, 24);
+          if (r !== Number(sp.gridRows)) {
+            sp.gridRows = r;
+            applyPlanH();
+            const cols = (planEl.style.getPropertyValue('--cols') || '12').trim();
+            planEl.style.aspectRatio = cols + '/' + r;
+          }
+        });
+        const pdEnd = () => {
+          if (!pd) return;
+          pd = null;
+          store.upsert('spaces', Object.assign({}, sp, { gridRows: util.clamp(Number(sp.gridRows) || 14, 6, 24) }));
+          status(root, '白板大小已保存');
+        };
+        handle.addEventListener('pointerup', pdEnd);
+        handle.addEventListener('pointercancel', pdEnd);
+      }
     }
 
     /* 把自动排出来的格子写回数据，撤销才准 */
