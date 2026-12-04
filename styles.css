@@ -3378,3 +3378,20 @@ body{overflow-x:clip}
   .storage-wrap .reco-list .reco{padding:4px 6px}
   .storage-wrap .plan{height:calc(100dvh - 304px)}
 }
+
+/* ============================================================
+   Canvas v48 · 步进条压紧与并行（Muse，据小方两张标注图，仅手机端）
+   1) 衣柜页「收纳格」步进：去掉右推（margin-left:auto）和
+      整行拉伸，改为自然宽度、左对齐；
+   2) 宿舍页「画布大小」步进：同样取消整行拉伸（flex:1 1 100%
+      ＋space-between 是它占满一行的元凶），压成自然宽度；
+      同时隐藏与画布自明的「房间平面 · 点家具进入」提示行，
+      让 放收纳/放物品 与 画布大小 并成同一行，省出一层高度。
+   ============================================================ */
+@media(max-width:860px){
+  .storage-wrap .board-bar .shelf-layout-tools{margin-left:0;flex:none;justify-content:flex-start}
+  .board-bar .board-level{display:none}
+  .board-bar .canvas-actions{display:flex;gap:6px;flex:1 1 auto;min-width:0}
+  .board-bar .canvas-actions .btn{flex:1 1 0;margin-left:0;white-space:nowrap}
+  .board-bar .plan-size-tools{flex:none;justify-content:flex-start}
+}
