@@ -678,7 +678,9 @@
         : '') +
 
       boardBar +
-      (isHome ? '' : recoRow(sp)) +
+      /* 常放物品/常用收纳只在内部收纳空间（深度≥2，如衣柜）出现；
+         宿舍这类房间层级不需要，占地方，小方 2026-12-04 要求删 */
+      (isStorageSpace ? recoRow(sp) : '') +
       presetBar +
       (isHome ? '' : trayHTML) +
       '<div class="plan-scroll' + (isStorageSpace ? ' storage-scroll' : '') + '">' + planHTML(sp, rooms, loose) + '</div>' +
