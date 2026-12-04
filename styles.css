@@ -3410,3 +3410,22 @@ body{overflow-x:clip}
   .board-bar .plan-size-tools{flex:none;margin-left:0}
   .board-bar .plan-size-tools button{width:30px;height:30px}
 }
+
+/* ============================================================
+   Canvas v51 · 客户收官需求（Muse，2026-12-04 晚）
+   1) 房间白板底部拖动把手 .plan-drag：上下拖调白板大小；
+   2) 新手引导 .tour-card / .tour-hl：发光高亮＋底部讲解卡；
+   3) 手册顶部「新手引导」按钮 .manual-guide。
+   ============================================================ */
+.plan-drag{display:flex;align-items:center;justify-content:center;gap:9px;margin:10px auto 4px;padding:10px 18px;max-width:340px;border:1.5px dashed var(--line-2);border-radius:999px;background:#fff;color:var(--ink-3);font-size:12.5px;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none}
+.plan-drag:active{border-color:var(--tomato);color:var(--tomato)}
+.plan-drag .pd-grip{width:36px;height:6px;border-radius:3px;background:var(--line-2);flex:none}
+.tour-hl{outline:3px solid var(--tomato)!important;outline-offset:3px;animation:tourPulse 1s ease-in-out infinite;position:relative;z-index:60}
+@keyframes tourPulse{0%,100%{outline-offset:3px}50%{outline-offset:8px}}
+.tour-card{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:500;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 50px rgba(90,50,20,.25);padding:16px 18px 14px}
+.tour-step{font-size:11px;color:var(--tomato);font-weight:700;letter-spacing:.06em}
+.tour-title{font-size:17px;margin:5px 0 6px}
+.tour-body{font-size:13.5px;line-height:1.65;color:var(--ink-2);margin:0}
+.tour-btns{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px}
+@media(min-width:861px){.tour-card{left:auto;right:24px;bottom:24px;width:360px}}
+.manual-guide{flex:none;margin-left:auto;margin-right:8px;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--tomato-soft);color:var(--tomato);font-size:12.5px;font-weight:700;cursor:pointer}
