@@ -95,6 +95,13 @@
   }
 
   /* ---------------- 邮箱验证码登录（GoTrue OTP） ---------------- */
+  let lastMessageId = '';
+  function captureMid(r) {
+    const d = r && r.data;
+    if (!d) return;
+    const mid = d.messageId || d.message_id || d.id || (d.data && (d.data.messageId || d.data.message_id));
+    if (mid) lastMessageId = String(mid);
+  }
   function isNetFail(e) {
     const t = errText(e);
     return /fetch|unreachable|network|Failed/i.test(t);
@@ -110,12 +117,15 @@
       r = await auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
     }
     if (r && r.error) throw r.error;
+    captureMid(r);
     return true;
   };
 
   cloud.signInWithEmailCode = async function (email, code) {
     await ensureApp();
-    const r = await auth.verifyOtp({ email, token: code, type: 'email' });
+    const params = { email, token: code, type: 'email' };
+    if (lastMessageId) params.messageId = lastMessageId; /* 本环境校验必填 */
+    const r = await auth.verifyOtp(params);
     if (r && r.error) throw r.error;
     await refreshUser();
     if (!cloud.user) throw new Error('登录未成功，请重试');
