@@ -21,11 +21,17 @@
   };
   /* =========================================== */
 
-  /* 云开发的报错对象字段不统一（message/msg/code 各版本不同），尽量提取可读原因 */
+  /* 云开发的报错对象字段不统一（message/msg/code 各版本不同），尽量提取可读原因；实在提取不到就把原始对象打印出来便于联调 */
   function errText(e) {
     if (!e) return '未知错误';
     if (typeof e === 'string') return e;
-    return e.message || e.msg || (e.code ? '错误码 ' + e.code : '') || '请稍后再试';
+    const t = e.message || e.msg || e.errMsg || (e.code ? '错误码 ' + e.code : '') || (e.errCode ? '错误码 ' + e.errCode : '');
+    if (t) return t;
+    try {
+      const dump = JSON.stringify(e, Object.getOwnPropertyNames(e));
+      if (dump && dump !== '{}') return '原始报错：' + dump.slice(0, 220);
+    } catch (x) { }
+    return '请稍后再试（' + Object.prototype.toString.call(e) + '）';
   }
   cloud.errText = errText;
 
@@ -93,6 +99,8 @@
 
   cloud.sendEmailCode = async function (email) {
     await ensureApp();
+    if (!auth) throw new Error('登录服务未初始化');
+    if (typeof auth.getVerification !== 'function') throw new Error('当前 SDK 没有邮箱验证码接口（getVerification 缺失）');
     pendingVerification = await auth.getVerification({ email });
     return true;
   };
