@@ -431,6 +431,7 @@
     await store.load();
     const seeded = await model.bootstrap();
     await model.ensureCats();
+    if (MTW.cloud) MTW.cloud.init(); /* 登录版预备：未开通云端时自动无声跳过 */
 
     router.start((r) => {
       if (!r.query) r.query = {};
