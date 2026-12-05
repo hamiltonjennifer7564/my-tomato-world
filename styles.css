@@ -1850,8 +1850,8 @@ body[data-route="home"] .topbar{padding-bottom:6px}
 .palette-hint{text-align:left}
 
 
-/* 手机上：看的时候可以正常上下滑页，只有编辑时才吃掉手势 */
-.plan.paint{touch-action:pan-y}
+/* 手机上：看的时候横竖都能滑（超宽户型靠横滑看全），只有编辑时才吃掉手势 */
+.plan.paint{touch-action:pan-x pan-y}
 .plan.paint.editing{touch-action:none}
 
 
@@ -3435,3 +3435,12 @@ body{overflow-x:clip}
 .mcal-nav{appearance:none;border:0;background:transparent;color:var(--ink-2,#8a7f72);font-size:19px;line-height:1;width:26px;height:26px;border-radius:50%;cursor:pointer;padding:0}
 .mcal-nav:hover{background:rgba(0,0,0,.05);color:var(--tomato,#e4572e)}
 .mcal-nav:active{transform:scale(.92)}
+
+/* ============================================================
+   v54 · 户型图横滑修复（Muse，据客户真机反馈）
+   v43 为房间白板锁横滑时用的 .plan-scroll:not(.storage-scroll)
+   {overflow:hidden} 把首页户型图的横向滚动也误锁了：overflow
+   变成 hidden 后手指划不动、只有程序能滚。户型图专属的
+   .paint-scroll 恢复横向滚动；白板页的锁定规则原样不动。
+   ============================================================ */
+.plan-scroll.paint-scroll{overflow-x:auto;overflow-y:hidden}
