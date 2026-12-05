@@ -115,7 +115,7 @@
       if (e.target.closest('[data-today]')) { const d = new Date(); vy = d.getFullYear(); vm = d.getMonth(); sel = util.todayISO(); MTW.render(); return; }
       const day = e.target.closest('[data-day]');
       if (day) { sel = day.dataset.day; MTW._scrollTo = '#dayPanel'; MTW.render(); return; }
-      if (e.target.closest('[data-add-anniv]')) return ui.annivForm({ onDone: () => MTW.render() });
+      if (e.target.closest('[data-add-anniv]')) return ui.annivForm({ date: sel, onDone: () => MTW.render() });
       const at = e.target.closest('[data-add-todo]');
       if (at) return ui.todoForm({ todo: { due: at.dataset.addTodo }, onDone: () => MTW.render() });
       const an = e.target.closest('[data-anniv]');
