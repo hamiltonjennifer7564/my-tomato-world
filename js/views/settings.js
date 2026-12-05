@@ -11,6 +11,25 @@
     const s = store.settings();
     const stats = model.stats();
     const usage = (JSON.stringify(store.data).length / 1024 / 1024).toFixed(2);
+    /* 账号与同步卡片（登录版预备：按云端状态渲染） */
+    const cloudState = MTW.cloud ? MTW.cloud.state() : 'off';
+    const cloudCard =
+      '<div class="card set-card">' +
+      '<h3>账号与同步</h3>' +
+      (cloudState === 'in'
+        ? '<div class="desc">已登录：' + esc(MTW.cloud.user.email || '') + '。数据会自动同步到云端，换设备登录就能接着用。</div>' +
+          '<div class="row"><div class="tx"><b>最近同步</b><small>' + esc(MTW.cloud.lastSyncText()) + '</small></div>' +
+          '<button class="btn ghost" id="btn-cloud-sync">立即同步</button></div>' +
+          '<div class="row"><div class="tx"><b>退出登录</b><small>本地数据保留，云端同步暂停</small></div>' +
+          '<button class="btn ghost" id="btn-cloud-logout">退出</button></div>'
+        : cloudState === 'out'
+          ? '<div class="desc">登录后，你的数据会同步到云端，换手机、换电脑登录就能接着用；不登录也能照常用，数据存在本地。</div>' +
+            '<div class="row"><div class="tx"><b>邮箱登录</b><small>验证码登录，不用记密码</small></div>' +
+            '<button class="btn primary" id="btn-cloud-login">登录 / 注册</button></div>'
+          : '<div class="desc">云端同步即将开通：以后登录账号，换手机数据也能跟着走。现在的数据仍只存在你自己的设备上。</div>' +
+            '<div class="row"><div class="tx"><b>账号登录</b><small>正在接入中</small></div>' +
+            '<button class="btn ghost" disabled>敬请期待</button></div>') +
+      '</div>';
 
     root.innerHTML =
       '<div class="settings-grid">' +
@@ -25,6 +44,8 @@
       '<div class="field full" style="margin-top:12px"><label>今天的一句话（首页语录）</label>' +
       '<input class="input" id="set-slogan" value="' + esc(s.slogan || '') + '" placeholder="让每件物品都有自己的位置。"></div>' +
       '</div>' +
+
+      cloudCard +
 
       '<div class="card set-card">' +
       '<h3>温和提醒</h3><div class="desc">只在打开应用时提醒，不打扰你的专注</div>' +
@@ -121,6 +142,20 @@
       const on = !store.settings().notify;
       await save({ notify: on });
       el.classList.toggle('on', on);
+    });
+
+    /* 账号与同步按钮（登录版预备） */
+    const btnLogin = root.querySelector('#btn-cloud-login');
+    if (btnLogin) btnLogin.addEventListener('click', () => MTW.cloud.openLogin());
+    const btnSync = root.querySelector('#btn-cloud-sync');
+    if (btnSync) btnSync.addEventListener('click', () => MTW.cloud.syncNow(true));
+    const btnLogout = root.querySelector('#btn-cloud-logout');
+    if (btnLogout) btnLogout.addEventListener('click', () => {
+      ui.confirm('退出登录？', '本地数据会保留，云端同步会暂停。', async () => {
+        await MTW.cloud.signOut();
+        ui.toast('已退出登录');
+        MTW.render();
+      }, '退出');
     });
 
     root.querySelector('#btn-export').addEventListener('click', () => {
