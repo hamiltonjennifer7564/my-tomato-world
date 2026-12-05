@@ -446,11 +446,32 @@
     const myItems = model.itemsIn(sp.id, false).filter((it) => (it.view || 'front') === theView);
     const isStorage = model.spaceDepth(sp.id) >= 2;
     const depthItems = myItems.slice().sort((a, b) => (Number(a.z) || 0) - (Number(b.z) || 0));
-    const itemLayout = depthItems.map((it, i) => ({
-      it, w: it.w || 16, h: it.h || 13,
-      x: util.clamp(it.x != null ? it.x : 12 + (i % 4) * 22, (it.w || 16) / 2, 100 - (it.w || 16) / 2),
-      y: util.clamp(it.y != null ? it.y : 22 + Math.floor(i / 4) * 26, (it.h || 13) / 2, 100 - (it.h || 13) / 2),
-    }));
+    /* 自动落点（v53）：没存过位置的物品从画布下半部往上扫描空位，
+       避开已有物品，也不再一进门就压住格子顶部的标签 */
+    const placedRects = [];
+    const itemLayout = depthItems.map((it, i) => {
+      const w = it.w || 16, h = it.h || 13;
+      let x, y;
+      if (it.x != null && it.y != null) {
+        x = util.clamp(it.x, w / 2, 100 - w / 2);
+        y = util.clamp(it.y, h / 2, 100 - h / 2);
+      } else {
+        let spot = null;
+        outer:
+        for (let yy = 84; yy >= 16; yy -= 11) {
+          for (let xx = 11; xx <= 90; xx += 12) {
+            const cand = { x: xx, y: yy, w, h };
+            if (!placedRects.some((r) => Math.abs(r.x - cand.x) < (r.w + cand.w) * 0.52 && Math.abs(r.y - cand.y) < (r.h + cand.h) * 0.52)) { spot = cand; break outer; }
+          }
+        }
+        const s = spot || { x: 12 + (i % 4) * 22, y: 60 + Math.floor(i / 4) * 20 };
+        x = util.clamp(s.x, w / 2, 100 - w / 2);
+        y = util.clamp(s.y, h / 2, 100 - h / 2);
+      }
+      const rect = { it, w, h, x, y };
+      placedRects.push(rect);
+      return rect;
+    });
     const overlaps = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) * 0.48 && Math.abs(a.y - b.y) < (a.h + b.h) * 0.48;
     const itemsHTML = depthItems.map((it, i) => {
       const base = itemLayout[i];
@@ -1049,6 +1070,8 @@
       if (lb) { const s = model.space(lb.dataset.label); return s ? { kind: 'space', id: s.id, name: s.name } : null; }
       const it = el.closest('[data-item]');
       if (it) { const x = model.item(it.dataset.item); return x ? { kind: 'item', id: x.id, name: x.name } : null; }
+      const tr = el.closest('[data-tray]');
+      if (tr) { const x = model.item(tr.dataset.tray); return x ? { kind: 'item', id: x.id, name: x.name } : null; }
       return null;
     }, (hit, how) => {
       const del = () => (hit.kind === 'item' ? ui.deleteItemNow(hit.id) : deleteSpaceNow(hit.id));
