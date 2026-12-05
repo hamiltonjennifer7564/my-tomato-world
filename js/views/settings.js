@@ -23,7 +23,7 @@
           '<div class="row"><div class="tx"><b>退出登录</b><small>本地数据保留，云端同步暂停</small></div>' +
           '<button class="btn ghost" id="btn-cloud-logout">退出</button></div>'
         : cloudState === 'out'
-          ? '<div class="desc">登录后，你的数据会同步到云端，换手机、换电脑登录就能接着用；不登录也能照常用，数据存在本地。</div>' +
+          ? '<div class="desc">登录后，你的数据会同步到云端，换手机、换电脑登录就能接着用。</div>' +
             '<div class="row"><div class="tx"><b>邮箱登录</b><small>验证码登录，不用记密码</small></div>' +
             '<button class="btn primary" id="btn-cloud-login">登录 / 注册</button></div>'
           : '<div class="desc">云端同步即将开通：以后登录账号，换手机数据也能跟着走。现在的数据仍只存在你自己的设备上。</div>' +
@@ -151,10 +151,9 @@
     if (btnSync) btnSync.addEventListener('click', () => MTW.cloud.syncNow(true));
     const btnLogout = root.querySelector('#btn-cloud-logout');
     if (btnLogout) btnLogout.addEventListener('click', () => {
-      ui.confirm('退出登录？', '本地数据会保留，云端同步会暂停。', async () => {
+      ui.confirm('退出登录？', '本地数据会保留，云端同步会暂停；退出后将回到封面，下次进入需重新登录。', async () => {
         await MTW.cloud.signOut();
-        ui.toast('已退出登录');
-        MTW.render();
+        location.reload();
       }, '退出');
     });
 
