@@ -9,6 +9,10 @@
 
   const DEFAULT_SLOGAN = '让每件物品都有自己的位置。';
 
+  /* 首页月历翻月偏移（0=本月）与滑动时间戳（滑动后抑制紧接着的点选跳页） */
+  let calOff = 0;
+  let swipeAt = 0;
+
   const greet = () => {
     const h = new Date().getHours();
     if (h < 5) return '夜深了';
@@ -61,7 +65,8 @@
   /* ---------- 整月小历（首页显示当月全月，点某天进日历页） ---------- */
   function miniWeek() {
     const now = new Date();
-    const y = now.getFullYear(), m = now.getMonth();
+    const base = new Date(now.getFullYear(), now.getMonth() + calOff, 1);
+    const y = base.getFullYear(), m = base.getMonth();
     const marks = model.monthMarks(y, m);
     const today = util.todayISO();
     const dow = ['一', '二', '三', '四', '五', '六', '日'];
@@ -75,7 +80,9 @@
     for (let i = 0; i < cells; i++) days.push(new Date(y, m, 1 - lead + i));
 
     const head = '<div class="mcal-head">' +
+      '<span class="mcal-navs"><button class="mcal-nav" data-mcal="-1" aria-label="上个月">‹</button>' +
       '<b>' + y + ' 年 ' + (m + 1) + ' 月</b>' +
+      '<button class="mcal-nav" data-mcal="1" aria-label="下个月">›</button></span>' +
       '<a class="mcal-more" href="#/calendar">日历页 ›</a></div>' +
       '<div class="mcal-dow">' + dow.map((d) => '<i>' + d + '</i>').join('') + '</div>';
 
@@ -188,8 +195,16 @@
     root.addEventListener('click', async (e) => {
       if (e.target.closest('#heroSearch')) { MTW.openSearch && MTW.openSearch(''); return; }
 
+      const mn = e.target.closest('[data-mcal]');
+      if (mn) {
+        calOff += +mn.dataset.mcal;
+        const cc = root.querySelector('.cal-card');
+        if (cc) cc.innerHTML = miniWeek();
+        return;
+      }
+
       const day = e.target.closest('[data-day]');
-      if (day) { location.hash = '#/calendar'; return; }
+      if (day) { if (Date.now() - swipeAt < 350) return; location.hash = '#/calendar'; return; }
 
       const chk = e.target.closest('[data-check]');
       if (chk) {
@@ -213,6 +228,21 @@
       if (an) { location.hash = '#/calendar'; return; }
 
       if (e.target.closest('#sloganBtn')) editSlogan(e.target.closest('#sloganBtn'));
+    }, { signal: ctx.signal });
+
+    /* 首页月历左右滑翻月（手册里写了这个手势，v53 补上实现） */
+    let swipeX = null;
+    root.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.cal-card')) swipeX = e.clientX;
+    }, { signal: ctx.signal });
+    root.addEventListener('pointerup', (e) => {
+      if (swipeX == null) return;
+      const dx = e.clientX - swipeX; swipeX = null;
+      if (Math.abs(dx) < 48) return;
+      swipeAt = Date.now();
+      calOff += dx < 0 ? 1 : -1;
+      const cc = root.querySelector('.cal-card');
+      if (cc) cc.innerHTML = miniWeek();
     }, { signal: ctx.signal });
 
     /* 右键 / 长按 快速处理最近的物品 */
