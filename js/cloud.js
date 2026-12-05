@@ -247,6 +247,10 @@
               close();
               ui.toast('登录成功');
               await cloud.syncAfterLogin();
+              if (typeof cloud.onSignedIn === 'function') {
+                const f = cloud.onSignedIn; cloud.onSignedIn = null;
+                try { f(); } catch (e) { }
+              }
               MTW.render();
             } catch (e) { msg.textContent = '登录失败：' + errText(e); }
           },
@@ -274,8 +278,14 @@
     return m;
   };
 
-  /* ---------------- 初始化（app 启动时调用，未开通则无声退出） ---------------- */
-  cloud.init = async function () {
+  /* ---------------- 初始化（app 启动时调用，未开通则无声退出；重复调用共用同一次） ---------------- */
+  cloud.init = function () {
+    if (cloud._initPromise) return cloud._initPromise;
+    cloud._initPromise = cloud._initOnce();
+    return cloud._initPromise;
+  };
+
+  cloud._initOnce = async function () {
     if (!cloud.configured()) return;
     /* 包一层 store.save：本地任何保存都标记待同步 */
     const origSave = store.save.bind(store);

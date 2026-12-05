@@ -444,7 +444,11 @@
       setTimeout(() => ui.toast('当前使用 localStorage 存储，容量较小；建议用「启动.bat」打开以启用完整数据库', { duration: 6000 }), 1200);
     }
     if (seeded) setTimeout(() => ui.toast('已经为你准备了一套示例数据，随时可以在设置里重置', { duration: 5000 }), 800);
-    if (!store.settings().onboarded) setTimeout(showWelcome, 600);
+    /* v60：有封面时，欢迎（取名）等进门后再弹；没有封面则保持原来的自动弹 */
+    MTW.maybeWelcome = function () {
+      if (!store.settings().onboarded) setTimeout(showWelcome, 350);
+    };
+    if (!MTW.coverActive) MTW.maybeWelcome();
   }
 
   document.addEventListener('DOMContentLoaded', boot);
