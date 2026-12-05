@@ -1,27 +1,32 @@
 /* ============================================================
-   cloud.js · 账号与云端同步（登录版预备模块，基于腾讯云开发 CloudBase）
+   cloud.js · 账号与云端同步（CloudBase v3 SDK / PG 环境兼容模式）
    ------------------------------------------------------------
+   背景：本站环境 tomato-d4gvvaetf586e9b8d 是 PostgreSQL 型环境，
+   服务端拒绝 js-sdk 2.x 的登录请求（SDK_UPGRADE_REQUIRED），
+   故本模块使用 @cloudbase/js-sdk 3.11.2（ESM 动态加载）+
+   authMode:'cloudbase' 兼容登录（邮箱验证码），数据仍走
+   文档数据库 user_data 集合（PG 环境中 NoSQL 与 PG 并存）。
    设计原则：
-   1. 本地优先：未配置 / 未登录时，本模块完全不介入，网站和现在一样用。
-   2. 登录自愿：登录后才同步；同步的数据就是「导出备份」那份完整 JSON，
-      存到云开发数据库 user_data 集合、一人一文档（doc id = uid）。
+   1. 本地优先：未配置 / 未登录时，本模块完全不介入。
+   2. 登录自愿：登录后才同步；同步内容 = 导出备份的完整 JSON，
+      一人一文档（doc id = uid），集合权限 PRIVATE（仅本人可读写）。
    3. 防丢数据：云端已有数据且与本地不一致时，不自动覆盖，先让用户选。
-   接入步骤见同目录 README-登录版预备.md。
    ============================================================ */
 (function () {
   const MTW = window.MTW;
   const { store, ui, util } = MTW; /* model 在本文件之后加载，用时走 MTW.model */
   const cloud = (MTW.cloud = {});
 
-  /* ============ 接入时只需改这一处 ============ */
+  /* ============ 接入配置 ============ */
   const CONFIG = {
-    ENV_ID: 'tomato-d4gvvaetf586e9b8d', // 云开发环境 ID（小方 2026-12-05 创建，上海，免费体验环境）
-    SDK_URL: 'https://static.cloudbase.net/cloudbase-js-sdk/2.27.3/cloudbase.full.js', // ← 接入时按官方文档核对最新地址
+    ENV_ID: 'tomato-d4gvvaetf586e9b8d', // 云开发环境 ID（上海，个人版）
+    ACCESS_KEY: '', // Publishable Key（如服务端要求再填：云开发平台 / 环境管理 / API Key 配置 生成，属公开密钥）
+    SDK_URL: 'https://cdn.jsdelivr.net/npm/@cloudbase/js-sdk@3.11.2/+esm',
     COLLECTION: 'user_data',
   };
-  /* =========================================== */
+  /* ================================= */
 
-  /* 云开发的报错对象字段不统一（message/msg/code 各版本不同），尽量提取可读原因；实在提取不到就把原始对象打印出来便于联调 */
+  /* 云开发的报错对象字段不统一，尽量提取可读原因；提取不到就打印原始对象便于联调 */
   function errText(e) {
     if (!e) return '未知错误';
     if (typeof e === 'string') return e;
@@ -53,26 +58,22 @@
     return t ? new Date(t).toLocaleString() : '尚未同步';
   };
 
-  /* ---------------- SDK 加载与初始化 ---------------- */
+  /* ---------------- SDK 加载与初始化（v3 ESM 动态导入） ---------------- */
   let app = null, auth = null, db = null, sdkPromise = null;
   function loadSDK() {
-    if (window.cloudbase) return Promise.resolve(window.cloudbase);
     if (sdkPromise) return sdkPromise;
-    sdkPromise = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = CONFIG.SDK_URL;
-      s.onload = () => (window.cloudbase ? resolve(window.cloudbase) : reject(new Error('SDK 加载异常')));
-      s.onerror = () => reject(new Error('SDK 加载失败，请检查网络'));
-      document.head.appendChild(s);
-    });
+    sdkPromise = import(CONFIG.SDK_URL).then((m) => m.default || m);
     return sdkPromise;
   }
 
   async function ensureApp() {
     if (app) return app;
     const cloudbase = await loadSDK();
-    app = cloudbase.init({ env: CONFIG.ENV_ID });
-    auth = app.auth({ persistence: 'local' });
+    if (!cloudbase || typeof cloudbase.init !== 'function') throw new Error('SDK 加载异常');
+    const opts = { env: CONFIG.ENV_ID, region: 'ap-shanghai', authMode: 'cloudbase' };
+    if (CONFIG.ACCESS_KEY) opts.accessKey = CONFIG.ACCESS_KEY;
+    app = cloudbase.init(opts);
+    try { auth = app.auth({ persistence: 'local' }); } catch (e) { auth = app.auth(); }
     db = app.database();
     return app;
   }
