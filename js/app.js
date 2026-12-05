@@ -327,7 +327,7 @@
     if (!force && store.settings().tourDone) return;
     if (document.querySelector('.tour-card')) return;
     const steps = [
-      { go: '#/home', sel: '.tabbar a[data-nav="space"]', mode: 'action',
+      { go: '#/home', sel: 'a[data-nav="space"]', mode: 'action',
         title: '欢迎来到番茄世界 🍅',
         body: '这里的东西都按你真实的家来放：先有地点，再有房间，房间里摆家具，家具里放东西。点发光的「空间」，咱们开始。' },
       { go: '#/space', sel: '[data-go]', mode: 'action',
@@ -410,6 +410,7 @@
           if (st.mode === 'action') {
             const startHash = location.hash;
             onHash = () => {
+              if (location.hash === st.go) return; /* 引导自己切的页不算用户动作 */
               if (location.hash !== startHash) { cleanup(); idx++; setTimeout(run, 380); }
             };
             window.addEventListener('hashchange', onHash);
