@@ -11,6 +11,7 @@
 <meta name="format-detection" content="telephone=no" />
 <title>My Tomato World · 我的番茄世界</title>
 <link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="cover.css" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="apple-touch-icon" href="assets/icon-180.png" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='56' r='34' fill='%23B4201F'/><path d='M50 22c6-10 16-12 20-10-2 8-8 14-14 16z' fill='%230E9B7E'/></svg>" />
@@ -81,6 +82,32 @@ var _hmt = _hmt || [];
   <symbol id="i-redo" viewBox="0 0 24 24"><path d="m16 6 4 4-4 4"/><path d="M20 10h-9a5 5 0 0 0-5 5v2"/></symbol>
   <symbol id="i-spark2" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3.4"/></symbol>
 </svg>
+
+<!-- ================= 封面（v60） ================= -->
+<div class="cover" id="cover" aria-label="番茄世界封面">
+  <div class="cv-blobs"><div class="cv-blob b1"></div><div class="cv-blob b2"></div><div class="cv-blob b3"></div></div>
+  <div class="cv-stickers">
+    <div class="cv-sticker s1"><svg><use href="#i-sofa"/></svg></div>
+    <div class="cv-sticker s2"><svg><use href="#i-cal"/></svg></div>
+    <div class="cv-sticker s3"><svg><use href="#i-box"/></svg></div>
+    <div class="cv-sticker s4"><svg><use href="#i-check"/></svg></div>
+    <div class="cv-sticker s5"><svg viewBox="0 0 100 100"><circle cx="50" cy="57" r="33" fill="#B4201F"/><path d="M50 24c6-10 16-12 20-10-2 8-8 13-14 15z" fill="#0E9B7E"/></svg></div>
+  </div>
+  <div class="cv-inner">
+    <div class="cv-chip rv" style="--d:.05s"><svg viewBox="0 0 100 100"><circle cx="50" cy="57" r="33" fill="#B4201F"/><path d="M50 24c6-10 16-12 20-10-2 8-8 13-14 15z" fill="#0E9B7E"/></svg>MY TOMATO WORLD</div>
+    <div class="cv-hero">
+      <svg viewBox="0 0 120 120"><circle cx="60" cy="69" r="41" fill="#B4201F"/><ellipse cx="46" cy="57" rx="10" ry="6.5" fill="#fff" opacity=".3" transform="rotate(-24 46 57)"/><g class="leaf"><path d="M60 28c7-13 20-16 26-13-2 11-10 18-19 20z" fill="#0E9B7E"/><path d="M60 28c-2-7-7-10-13-11 0 7 4 12 9 14z" fill="#0A7A63"/></g><path d="M60 28c1 4 0 7-2 10" fill="none" stroke="#8C1516" stroke-width="3.4" stroke-linecap="round"/></svg>
+    </div>
+    <h1 class="cv-title">
+      <span class="rv" style="--d:.3s">把日子，</span>
+      <span class="rv" style="--d:.44s">收进一个<em>家</em>。</span>
+    </h1>
+    <p class="cv-sub rv" style="--d:.58s">收纳、计划、纪念日，都住在这颗番茄里。<br>换手机也不怕，数据跟着你走。</p>
+    <button class="cv-cta rv" id="coverEnter" type="button" style="--d:.72s"><span>开始构建你的家</span><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+    <p class="cv-note rv" style="--d:.84s">登录后使用 · 邮箱验证码，不用记密码</p>
+  </div>
+  <div class="cv-foot rv" style="--d:.95s">MY TOMATO WORLD · 我的番茄世界</div>
+</div>
 
 <div class="app" id="app">
   <!-- ================= 侧栏 ================= -->
@@ -179,6 +206,7 @@ var _hmt = _hmt || [];
 <script src="js/views/calendar.js"></script>
 <script src="js/views/timeline.js"></script>
 <script src="js/views/settings.js"></script>
+<script src="js/cover.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

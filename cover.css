@@ -1,0 +1,143 @@
+/* ============================================================
+   cover.css · 封面（开始页）
+   暖奶油纸面 + 番茄红主角 + 漂浮贴纸 + 呼吸光斑；
+   所有动画纯 CSS，JS 只做视差与进门逻辑（js/cover.js）。
+   配色与主站 styles.css 的变量保持一致。
+   ============================================================ */
+.cover {
+  position: fixed; inset: 0; z-index: 108; overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 85% -10%, #FBEED3 0%, rgba(251,238,211,0) 55%),
+    radial-gradient(110% 80% at -10% 100%, #F7E3DF 0%, rgba(247,227,223,0) 55%),
+    linear-gradient(168deg, #FBF7EC 0%, #F7F2E8 52%, #F3EAD9 100%);
+  color: #2B2620;
+  font-family: inherit;
+  transition: opacity .6s ease, transform .6s ease, visibility .6s;
+}
+.cover.leave { opacity: 0; transform: scale(1.045); visibility: hidden; pointer-events: none; }
+
+/* 门没开时，藏起会浮到封面上面的悬浮按钮 */
+body.gated .fab, body.gated .fab-menu { opacity: 0; pointer-events: none; }
+
+/* ---------- 呼吸光斑 ---------- */
+.cv-blobs { position: absolute; inset: 0; transition: transform .5s ease-out; }
+.cv-blob { position: absolute; border-radius: 50%; filter: blur(46px); opacity: .55; animation: cvBreathe 9s ease-in-out infinite alternate; }
+.cv-blob.b1 { width: 340px; height: 340px; right: -90px; top: -110px; background: #F6C65B; }
+.cv-blob.b2 { width: 300px; height: 300px; left: -100px; bottom: -90px; background: #F0A49B; animation-duration: 11s; animation-delay: -4s; }
+.cv-blob.b3 { width: 180px; height: 180px; left: 12%; top: 16%; background: #9BD8C6; opacity: .38; animation-duration: 13s; animation-delay: -7s; }
+@keyframes cvBreathe {
+  from { transform: translate3d(0,0,0) scale(1); }
+  to   { transform: translate3d(-14px, 18px, 0) scale(1.09); }
+}
+
+/* ---------- 漂浮贴纸 ---------- */
+.cv-stickers { position: absolute; inset: 0; transition: transform .5s ease-out; pointer-events: none; }
+.cv-sticker {
+  position: absolute; display: grid; place-items: center;
+  width: 66px; height: 66px; border-radius: 20px;
+  background: #FFFDF9;
+  box-shadow: 0 0 0 1px rgba(140,21,22,.05), 0 2px 4px rgba(140,21,22,.06),
+              0 14px 28px rgba(140,21,22,.13), inset 0 1px 0 rgba(255,255,255,.9);
+  animation: cvFloaty var(--t, 5s) ease-in-out infinite alternate;
+}
+.cv-sticker svg { width: 32px; height: 32px; fill: none; stroke: #2B2620; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.cv-sticker.tomato { background: #B4201F; box-shadow: 0 0 0 1px rgba(140,21,22,.12), 0 16px 30px rgba(180,32,31,.35), inset 0 1px 0 rgba(255,255,255,.25); }
+.cv-sticker.s1 { left: 9%;  top: 15%; --r: -8deg; --t: 5.2s; }
+.cv-sticker.s2 { right: 10%; top: 20%; --r: 7deg;  --t: 6.1s; animation-delay: -2s; }
+.cv-sticker.s3 { left: 13%; bottom: 17%; --r: 6deg; --t: 5.7s; animation-delay: -3.4s; }
+.cv-sticker.s4 { right: 13%; bottom: 21%; --r: -6deg; --t: 6.6s; animation-delay: -1.2s; }
+.cv-sticker.s5 { right: 24%; top: 9%; width: 46px; height: 46px; border-radius: 15px; --r: 12deg; --t: 4.6s; animation-delay: -2.8s; }
+.cv-sticker.s5 svg { width: 22px; height: 22px; }
+@keyframes cvFloaty {
+  from { transform: rotate(var(--r, 0deg)) translateY(-5px); }
+  to   { transform: rotate(calc(var(--r, 0deg) + 3deg)) translateY(7px); }
+}
+
+/* ---------- 入场编排 ---------- */
+.rv { opacity: 0; animation: cvUp .85s cubic-bezier(.22,.8,.26,1) forwards; animation-delay: var(--d, 0s); }
+@keyframes cvUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ---------- 主体 ---------- */
+.cv-inner {
+  position: relative; z-index: 2; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 24px 22px 56px; text-align: center;
+}
+.cv-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 14px; border-radius: 999px;
+  background: rgba(255,253,249,.82); border: 1px solid #E9DFCF;
+  font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #8C1516;
+  box-shadow: 0 4px 14px rgba(140,21,22,.07);
+}
+.cv-chip svg { width: 15px; height: 15px; }
+
+.cv-hero { margin-top: 26px; opacity: 0; filter: drop-shadow(0 18px 22px rgba(180,32,31,.28)); animation: cvUp .85s cubic-bezier(.22,.8,.26,1) .16s forwards, cvBob 4.2s ease-in-out 1.15s infinite alternate; }
+.cv-hero svg { width: clamp(104px, 26vw, 138px); height: auto; display: block; }
+.cv-hero .leaf { transform-box: fill-box; transform-origin: 18% 88%; animation: cvSway 3.4s ease-in-out infinite alternate; }
+@keyframes cvBob { from { transform: translateY(-4px); } to { transform: translateY(6px); } }
+@keyframes cvSway { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+
+.cv-title {
+  margin: 24px 0 0; font-size: clamp(40px, 10.5vw, 66px);
+  font-weight: 800; line-height: 1.16; letter-spacing: .01em; color: #2B2620;
+}
+.cv-title span { display: block; }
+.cv-title em {
+  font-style: normal; color: #B4201F; position: relative; display: inline-block; padding: 0 .04em;
+}
+.cv-title em::after {
+  content: ''; position: absolute; left: -2%; right: -2%; bottom: -7px; height: 9px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12' preserveAspectRatio='none'%3E%3Cpath d='M3 9 C 30 3, 55 11, 78 6 S 112 4, 117 7' fill='none' stroke='%23DFAE3F' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+  transform: scaleX(0); transform-origin: left center;
+  animation: cvDraw .55s ease-out 1.15s forwards;
+}
+@keyframes cvDraw { to { transform: scaleX(1); } }
+
+.cv-sub { margin: 20px 0 0; font-size: 15.5px; line-height: 1.75; color: #6E6156; }
+
+.cv-cta {
+  position: relative; margin-top: 34px; border: 0; cursor: pointer;
+  padding: 17px 38px; border-radius: 999px;
+  font: inherit; font-size: 18px; font-weight: 800; letter-spacing: .03em; color: #FFF9F2;
+  background: linear-gradient(135deg, #C92726 0%, #B4201F 55%, #8C1516 100%);
+  box-shadow: 0 0 0 1px rgba(140,21,22,.08), 0 3px 6px rgba(140,21,22,.18),
+              0 18px 34px rgba(180,32,31,.32), inset 0 1px 0 rgba(255,255,255,.35);
+  display: inline-flex; align-items: center; gap: 10px;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.cv-cta svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .18s ease; }
+.cv-cta:hover { transform: translateY(-2px); }
+.cv-cta:hover svg { transform: translateX(3px); }
+.cv-cta:active { transform: scale(.97); }
+.cv-cta::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: 0 0 0 0 rgba(180,32,31,.35); animation: cvRing 2.3s ease-out infinite;
+}
+@keyframes cvRing { 0% { box-shadow: 0 0 0 0 rgba(180,32,31,.32); } 70% { box-shadow: 0 0 0 16px rgba(180,32,31,0); } 100% { box-shadow: 0 0 0 0 rgba(180,32,31,0); } }
+
+.cv-note { margin-top: 16px; font-size: 12.5px; color: #9A8B7A; }
+
+.cv-foot {
+  position: absolute; left: 0; right: 0; bottom: 20px; z-index: 2;
+  text-align: center; font-size: 11.5px; letter-spacing: .22em; color: #B4A68F;
+}
+
+/* ---------- 小屏收敛 ---------- */
+@media (max-width: 560px) {
+  .cv-sticker { width: 56px; height: 56px; border-radius: 17px; }
+  .cv-sticker svg { width: 27px; height: 27px; }
+  .cv-sticker.s1 { left: 5%; top: 11%; }
+  .cv-sticker.s2 { right: 5%; top: 14%; }
+  .cv-sticker.s3 { left: 6%; bottom: 13%; }
+  .cv-sticker.s4 { right: 6%; bottom: 16%; }
+  .cv-sticker.s5 { display: none; }
+  .cv-inner { padding-bottom: 64px; }
+}
+
+/* ---------- 减动效偏好 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .cover *, .cover *::after { animation: none !important; }
+  .rv { opacity: 1; }
+  .cv-title em::after { transform: scaleX(1); }
+}
