@@ -1,32 +1,33 @@
 /* ============================================================
-   cloud.js · 账号与云端同步（CloudBase v3 SDK / PG 环境兼容模式）
+   cloud.js · 账号与云端同步（CloudBase v3 / PostgreSQL 环境）
    ------------------------------------------------------------
-   背景：本站环境 tomato-d4gvvaetf586e9b8d 是 PostgreSQL 型环境，
-   服务端拒绝 js-sdk 2.x 的登录请求（SDK_UPGRADE_REQUIRED），
-   故本模块使用 @cloudbase/js-sdk 3.11.2（ESM 动态加载）+
-   authMode:'cloudbase' 兼容登录（邮箱验证码），数据仍走
-   文档数据库 user_data 集合（PG 环境中 NoSQL 与 PG 并存）。
-   设计原则：
-   1. 本地优先：未配置 / 未登录时，本模块完全不介入。
-   2. 登录自愿：登录后才同步；同步内容 = 导出备份的完整 JSON，
-      一人一文档（doc id = uid），集合权限 PRIVATE（仅本人可读写）。
-   3. 防丢数据：云端已有数据且与本地不一致时，不自动覆盖，先让用户选。
+   本环境 tomato-d4gvvaetf586e9b8d 是 PG 型环境，接入方式：
+   - SDK：@cloudbase/js-sdk 3.11.2（ESM 动态加载），init 带
+     Publishable Key（公开密钥，本就放在前端代码里）；
+   - 登录：默认 GoTrue 客户端，邮箱 OTP（signInWithOtp 发码、
+     verifyOtp 校验），会话由 SDK 持久化；
+   - 数据：app.rdb() 读写 PG 表 user_data，一人一行（uid 主键），
+     表开了 RLS：只能读写自己的行。同步内容 = 导出备份的完整 JSON。
+   历史教训：2.x SDK 被服务端拒（SDK_UPGRADE_REQUIRED）；
+   文档数据库在 PG 环境不可达（Db or Table not exist）。
+   设计原则：本地优先；同步失败绝不挡进门；云端有陌生数据时
+   先让用户选，绝不自动覆盖本地。
    ============================================================ */
 (function () {
   const MTW = window.MTW;
-  const { store, ui, util } = MTW; /* model 在本文件之后加载，用时走 MTW.model */
+  const { store, ui } = MTW; /* model 在本文件之后加载，用时走 MTW.model */
   const cloud = (MTW.cloud = {});
 
   /* ============ 接入配置 ============ */
   const CONFIG = {
     ENV_ID: 'tomato-d4gvvaetf586e9b8d', // 云开发环境 ID（上海，个人版）
-    ACCESS_KEY: '', // Publishable Key（如服务端要求再填：云开发平台 / 环境管理 / API Key 配置 生成，属公开密钥）
+    ACCESS_KEY: 'eyJhbGciOiJSUzI1NiIsImtpZCI6ImMwNmY3MGZiLTJiYzEtNGRkMi1hNTRjLWNkM2QzOGE5MmI5ZSJ9.eyJpc3MiOiJodHRwczovL3RvbWF0by1kNGd2dmFldGY1ODZlOWI4ZC5hcC1zaGFuZ2hhaS50Y2ItYXBpLnRlbmNlbnRjbG91ZGFwaS5jb20iLCJzdWIiOiJhbm9uIiwiYXVkIjoidG9tYXRvLWQ0Z3Z2YWV0ZjU4NmU5YjhkIiwiZXhwIjo0MTAwMTQ1Nzg1LCJpYXQiOjE3OTY0NjI1ODUsIm5vbmNlIjoiS3BJeVAxZ3dSYnFlZGRGTzJPUjdPdyIsImF0X2hhc2giOiJLcEl5UDFnd1JicWVkZEZPMk9SN093IiwibmFtZSI6IkFub255bW91cyIsInNjb3BlIjoiYW5vbnltb3VzIiwicHJvamVjdF9pZCI6InRvbWF0by1kNGd2dmFldGY1ODZlOWI4ZCIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJyb2xlIjoiYW5vbiIsImlzX2Fub255bW91cyI6dHJ1ZSwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiYW5vbnltb3VzIiwicHJvdmlkZXJzIjpbImFub255bW91cyJdfSwidXNlcl9tZXRhZGF0YSI6eyJuYW1lIjoiQW5vbnltb3VzIn0sInVzZXJfdHlwZSI6IiIsImNsaWVudF90eXBlIjoiY2xpZW50X3VzZXIiLCJpc19zeXN0ZW1fYWRtaW4iOmZhbHNlfQ.M_6ME5rbJnLtWHq--BzOx7V3OpCygEMppz5opxJR5RrMcsyqprpC_lUQQL9QqsEuk-91MCqj-oxLTY4jeKZiw8nOVARIPadAtFhSFo0nNP8O9FWMzrqoMjq3CSHl24DMy1h7HWfA-gk8mIf3_ngmFTCu-D9qGgFhob5-uaumxpHXsVy43B-qZy-iYfkkL_7CEuKhcwZbbXCcy-4UseRqOfDn9TLzPSUK7CaBxSWE3jZ65bvafnVb2S4SFMNkLFNJqj6a6PnaThyicrTpgHWkV8NLkYpDhIGWChGEOxU3kwggor1Z9hpBoZPo4NBYt8UwPGh82UwBXfHAs1XBItTXtA',
     SDK_URL: 'https://cdn.jsdelivr.net/npm/@cloudbase/js-sdk@3.11.2/+esm',
-    COLLECTION: 'user_data',
+    TABLE: 'user_data',
   };
   /* ================================= */
 
-  /* 云开发的报错对象字段不统一，尽量提取可读原因；提取不到就打印原始对象便于联调 */
+  /* 报错对象字段不统一，尽量提取可读原因；提取不到就打印原始对象便于联调 */
   function errText(e) {
     if (!e) return '未知错误';
     if (typeof e === 'string') return e;
@@ -48,9 +49,9 @@
 
   cloud.user = null;          // { uid, email } | null
   cloud.state = function () {
-    if (!CONFIG.ENV_ID) return 'off';            // 未开通
-    if (cloud.user) return 'in';                 // 已登录
-    return 'out';                                // 已开通未登录
+    if (!CONFIG.ENV_ID) return 'off';
+    if (cloud.user) return 'in';
+    return 'out';
   };
   cloud.configured = () => !!CONFIG.ENV_ID;
   cloud.lastSyncText = function () {
@@ -58,8 +59,8 @@
     return t ? new Date(t).toLocaleString() : '尚未同步';
   };
 
-  /* ---------------- SDK 加载与初始化（v3 ESM 动态导入） ---------------- */
-  let app = null, auth = null, db = null, sdkPromise = null;
+  /* ---------------- SDK 加载与初始化 ---------------- */
+  let app = null, auth = null, rdb = null, sdkPromise = null;
   function loadSDK() {
     if (sdkPromise) return sdkPromise;
     sdkPromise = import(CONFIG.SDK_URL).then((m) => m.default || m);
@@ -70,11 +71,14 @@
     if (app) return app;
     const cloudbase = await loadSDK();
     if (!cloudbase || typeof cloudbase.init !== 'function') throw new Error('SDK 加载异常');
-    const opts = { env: CONFIG.ENV_ID, region: 'ap-shanghai', authMode: 'cloudbase' };
-    if (CONFIG.ACCESS_KEY) opts.accessKey = CONFIG.ACCESS_KEY;
-    app = cloudbase.init(opts);
-    try { auth = app.auth({ persistence: 'local' }); } catch (e) { auth = app.auth(); }
-    db = app.database();
+    app = cloudbase.init({
+      env: CONFIG.ENV_ID,
+      region: 'ap-shanghai',
+      accessKey: CONFIG.ACCESS_KEY,
+      auth: { detectSessionInUrl: false }, /* 本站用 hash 路由，别让 SDK 解析地址栏 */
+    });
+    auth = app.auth();
+    rdb = app.rdb();
     return app;
   }
 
@@ -82,52 +86,37 @@
     cloud.user = null;
     if (!auth) return null;
     try {
-      if (typeof auth.getCurrentUser === 'function') {
-        const u = await auth.getCurrentUser();
-        if (u) cloud.user = { uid: u.uid, email: u.email || '' };
-      }
-      if (!cloud.user && typeof auth.getSession === 'function') {
-        const r = await auth.getSession();
-        const u = r && r.data && r.data.user;
-        if (u) cloud.user = { uid: u.id || u.uid, email: u.email || '' };
-      }
-    } catch (e) { /* 未登录时抛错属正常 */ }
+      const r = await auth.getSession();
+      const s = r && r.data && r.data.session;
+      const u = s && s.user;
+      if (u) cloud.user = { uid: u.id || u.uid, email: u.email || '' };
+    } catch (e) { /* 未登录属正常 */ }
     return cloud.user;
   }
 
-  /* ---------------- 邮箱验证码登录 ---------------- */
-  let pendingVerification = null;
+  /* ---------------- 邮箱验证码登录（GoTrue OTP） ---------------- */
+  function isNetFail(e) {
+    const t = errText(e);
+    return /fetch|unreachable|network|Failed/i.test(t);
+  }
 
   cloud.sendEmailCode = async function (email) {
     await ensureApp();
-    if (!auth) throw new Error('登录服务未初始化');
-    if (typeof auth.getVerification !== 'function') throw new Error('当前 SDK 没有邮箱验证码接口（getVerification 缺失）');
-    pendingVerification = await auth.getVerification({ email });
+    if (!auth || typeof auth.signInWithOtp !== 'function') throw new Error('登录服务未初始化');
+    let r = await auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    if (r && r.error && isNetFail(r.error)) {
+      /* 网络抖动自动重试一次（实测云端接口偶发 unreachable） */
+      await new Promise((res) => setTimeout(res, 1500));
+      r = await auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    }
+    if (r && r.error) throw r.error;
     return true;
   };
 
   cloud.signInWithEmailCode = async function (email, code) {
     await ensureApp();
-    if (!pendingVerification) throw new Error('请先获取验证码');
-    if (typeof auth.signInWithEmail === 'function') {
-      await auth.signInWithEmail({ verificationInfo: pendingVerification, verificationCode: code, email });
-    } else {
-      /* 鉴权 v2 通用流程：verify 换 token，再 signIn / signUp */
-      const v = await auth.verify({
-        verification_id: pendingVerification.verification_id,
-        verification_code: code,
-      });
-      if (pendingVerification.is_user) {
-        await auth.signIn({ username: email, verification_token: v.verification_token });
-      } else {
-        await auth.signUp({
-          email, verification_code: code, verification_token: v.verification_token,
-          username: 'mtw_' + Math.random().toString(36).slice(2, 10),
-          password: 'Mtw' + Math.random().toString(36).slice(2, 12) + '9',
-        });
-      }
-    }
-    pendingVerification = null;
+    const r = await auth.verifyOtp({ email, token: code, type: 'email' });
+    if (r && r.error) throw r.error;
     await refreshUser();
     if (!cloud.user) throw new Error('登录未成功，请重试');
     return cloud.user;
@@ -138,25 +127,29 @@
     cloud.user = null;
   };
 
-  /* ---------------- 云端文档读写 ---------------- */
-  function docRef() {
-    return db.collection(CONFIG.COLLECTION).doc(cloud.user.uid);
-  }
-
+  /* ---------------- PG 表读写（一人一行） ---------------- */
   cloud.pull = async function () {
     await ensureApp();
-    const res = await docRef().get();
-    const row = Array.isArray(res.data) ? res.data[0] : res.data;
+    const r = await rdb.from(CONFIG.TABLE).select('payload,updated_at').eq('uid', cloud.user.uid);
+    if (r && r.error) throw r.error;
+    const rows = Array.isArray(r.data) ? r.data : (r.data ? [r.data] : []);
+    const row = rows[0];
     if (!row || !row.payload) return null;
-    return { payload: row.payload, updatedAt: row.updatedAt || 0 };
+    return { payload: row.payload, updatedAt: row.updated_at || 0 };
   };
 
   cloud.push = async function () {
     await ensureApp();
     const now = Date.now();
-    const body = { payload: MTW.model.exportData(), updatedAt: now, email: cloud.user.email || '' };
-    try { await docRef().set({ data: body }); }
-    catch (e) { await docRef().update({ data: body }); }
+    const row = { uid: cloud.user.uid, payload: MTW.model.exportData(), updated_at: now, email: cloud.user.email || '' };
+    let r = await rdb.from(CONFIG.TABLE).upsert(row);
+    if (r && r.error) {
+      const u = await rdb.from(CONFIG.TABLE).update(row).eq('uid', cloud.user.uid);
+      if (u && u.error) {
+        const ins = await rdb.from(CONFIG.TABLE).insert(row);
+        if (ins && ins.error) throw ins.error;
+      }
+    }
     meta.lastPushAt = now; meta.cloudUpdatedAt = now; meta.dirty = false; saveMeta();
     return now;
   };
@@ -183,7 +176,6 @@
       ui.toast('云端已是最新');
       return;
     }
-    /* 云端有一份我们没见过的数据：绝不自动覆盖本地 */
     ui.modal({
       title: '云端已有一份数据',
       body: '<p class="modal-sub">这个账号在云端存了一份数据（' + new Date(remote.updatedAt).toLocaleString() + '），和这台设备上的不一样。要用哪一份？<br><br>建议先去「设置 → 数据与备份」导出一份本地备份，再回来选。</p>',
@@ -246,12 +238,13 @@
               await cloud.signInWithEmailCode(email, code);
               close();
               ui.toast('登录成功');
-              await cloud.syncAfterLogin();
+              /* 先放行进门（封面），同步在后台跑，失败也不挡路 */
               if (typeof cloud.onSignedIn === 'function') {
                 const f = cloud.onSignedIn; cloud.onSignedIn = null;
                 try { f(); } catch (e) { }
               }
               MTW.render();
+              cloud.syncAfterLogin().catch((e) => ui.toast('首次同步失败：' + errText(e) + '，进设置点「立即同步」可重试'));
             } catch (e) { msg.textContent = '登录失败：' + errText(e); }
           },
         },
@@ -278,7 +271,7 @@
     return m;
   };
 
-  /* ---------------- 初始化（app 启动时调用，未开通则无声退出；重复调用共用同一次） ---------------- */
+  /* ---------------- 初始化（app 启动时调用；重复调用共用同一次） ---------------- */
   cloud.init = function () {
     if (cloud._initPromise) return cloud._initPromise;
     cloud._initPromise = cloud._initOnce();
@@ -287,7 +280,6 @@
 
   cloud._initOnce = async function () {
     if (!cloud.configured()) return;
-    /* 包一层 store.save：本地任何保存都标记待同步 */
     const origSave = store.save.bind(store);
     store.save = async function (key) {
       const r = await origSave(key);
