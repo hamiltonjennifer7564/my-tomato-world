@@ -96,11 +96,13 @@
 
   /* ---------------- 邮箱验证码登录（GoTrue OTP） ---------------- */
   let lastMessageId = '';
+  let pendingOtpData = null; /* 发码返回的 data：本环境校验要调它自带的 verifyOtp */
   function captureMid(r) {
     const d = r && r.data;
     if (!d) return;
     const mid = d.messageId || d.message_id || d.id || (d.data && (d.data.messageId || d.data.message_id));
     if (mid) lastMessageId = String(mid);
+    if (d && typeof d.verifyOtp === 'function') pendingOtpData = d;
   }
   function isNetFail(e) {
     const t = errText(e);
@@ -123,9 +125,15 @@
 
   cloud.signInWithEmailCode = async function (email, code) {
     await ensureApp();
-    const params = { email, token: code, type: 'email' };
-    if (lastMessageId) params.messageId = lastMessageId; /* 本环境校验必填 */
-    const r = await auth.verifyOtp(params);
+    let r;
+    if (pendingOtpData && typeof pendingOtpData.verifyOtp === 'function') {
+      /* 本环境的正道：发码返回的 verifyOtp 自带票号 */
+      r = await pendingOtpData.verifyOtp({ token: code });
+    } else {
+      const params = { email, token: code, type: 'email' };
+      if (lastMessageId) params.messageId = lastMessageId;
+      r = await auth.verifyOtp(params);
+    }
     if (r && r.error) throw r.error;
     await refreshUser();
     if (!cloud.user) throw new Error('登录未成功，请重试');
