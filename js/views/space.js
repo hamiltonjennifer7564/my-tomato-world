@@ -704,7 +704,7 @@
       (isStorageSpace ? recoRow(sp) : '') +
       presetBar +
       (isHome ? '' : trayHTML) +
-      '<div class="plan-scroll' + (isStorageSpace ? ' storage-scroll' : '') + '">' + planHTML(sp, rooms, loose) + '</div>' +
+      '<div class="plan-scroll' + (isStorageSpace ? ' storage-scroll' : '') + (isHome ? ' paint-scroll' : '') + '">' + planHTML(sp, rooms, loose) + '</div>' +
       (isHome ? '<div class="plan-hint">← 左右滑动看整个户型 →</div>' : '') +
       usageRows(sp) +
 
@@ -1269,8 +1269,14 @@
         const t = tool();
         if (t === 'move') {
           const room = roomAt(c.x, c.y);
-          if (!room) return;
-          drag = { kind: 'move', room, sx: c.x, sy: c.y, moved: false };
+          if (!room) {
+            /* 移动工具下拖空白处 = 平移看整张图（超宽户型左右划，v54） */
+            const sc = planEl.closest('.plan-scroll');
+            if (!sc) return;
+            drag = { kind: 'pan', sx: ev.clientX, sy: ev.clientY, sl: sc.scrollLeft, st: sc.scrollTop, sc, moved: false };
+          } else {
+            drag = { kind: 'move', room, sx: c.x, sy: c.y, moved: false };
+          }
         } else if (t === 'erase') {
           drag = { kind: 'erase', x0: c.x, y0: c.y, x1: c.x, y1: c.y, moved: false };
         } else if (t === 'brush') {
@@ -1284,6 +1290,13 @@
 
       planEl.addEventListener('pointermove', (ev) => {
         if (!drag) return;
+        if (drag.kind === 'pan') {
+          const dx = ev.clientX - drag.sx, dy = ev.clientY - drag.sy;
+          if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+          drag.sc.scrollLeft = drag.sl - dx;
+          drag.sc.scrollTop = drag.st - dy;
+          return;
+        }
         const c = cellAt(ev);
         if (!c) return;
         drag.moved = true;
@@ -1314,6 +1327,7 @@
         planEl.querySelectorAll('.pcell').forEach((el) => { el.style.transform = ''; });
         root.dataset.dragged = '1';
         setTimeout(() => { delete root.dataset.dragged; }, 90);
+        if (d.kind === 'pan') return;
         if (!d.moved && d.kind !== 'brush') return;
 
         const x0 = Math.min(d.x0, d.x1 == null ? d.x0 : d.x1);
