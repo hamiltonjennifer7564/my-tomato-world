@@ -23,7 +23,7 @@
     ENV_ID: 'tomato-d4gvvaetf586e9b8d', // 云开发环境 ID（上海，个人版）
     ACCESS_KEY: 'eyJhbGciOiJSUzI1NiIsImtpZCI6ImMwNmY3MGZiLTJiYzEtNGRkMi1hNTRjLWNkM2QzOGE5MmI5ZSJ9.eyJpc3MiOiJodHRwczovL3RvbWF0by1kNGd2dmFldGY1ODZlOWI4ZC5hcC1zaGFuZ2hhaS50Y2ItYXBpLnRlbmNlbnRjbG91ZGFwaS5jb20iLCJzdWIiOiJhbm9uIiwiYXVkIjoidG9tYXRvLWQ0Z3Z2YWV0ZjU4NmU5YjhkIiwiZXhwIjo0MTAwMTQ1Nzg1LCJpYXQiOjE3OTY0NjI1ODUsIm5vbmNlIjoiS3BJeVAxZ3dSYnFlZGRGTzJPUjdPdyIsImF0X2hhc2giOiJLcEl5UDFnd1JicWVkZEZPMk9SN093IiwibmFtZSI6IkFub255bW91cyIsInNjb3BlIjoiYW5vbnltb3VzIiwicHJvamVjdF9pZCI6InRvbWF0by1kNGd2dmFldGY1ODZlOWI4ZCIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJyb2xlIjoiYW5vbiIsImlzX2Fub255bW91cyI6dHJ1ZSwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiYW5vbnltb3VzIiwicHJvdmlkZXJzIjpbImFub255bW91cyJdfSwidXNlcl9tZXRhZGF0YSI6eyJuYW1lIjoiQW5vbnltb3VzIn0sInVzZXJfdHlwZSI6IiIsImNsaWVudF90eXBlIjoiY2xpZW50X3VzZXIiLCJpc19zeXN0ZW1fYWRtaW4iOmZhbHNlfQ.M_6ME5rbJnLtWHq--BzOx7V3OpCygEMppz5opxJR5RrMcsyqprpC_lUQQL9QqsEuk-91MCqj-oxLTY4jeKZiw8nOVARIPadAtFhSFo0nNP8O9FWMzrqoMjq3CSHl24DMy1h7HWfA-gk8mIf3_ngmFTCu-D9qGgFhob5-uaumxpHXsVy43B-qZy-iYfkkL_7CEuKhcwZbbXCcy-4UseRqOfDn9TLzPSUK7CaBxSWE3jZ65bvafnVb2S4SFMNkLFNJqj6a6PnaThyicrTpgHWkV8NLkYpDhIGWChGEOxU3kwggor1Z9hpBoZPo4NBYt8UwPGh82UwBXfHAs1XBItTXtA',
     SDK_URL: 'https://cdn.jsdelivr.net/npm/@cloudbase/js-sdk@3.11.2/+esm',
-    TABLE: 'user_data',
+    COLLECTION: 'user_data',
   };
   /* ================================= */
 
@@ -60,7 +60,7 @@
   };
 
   /* ---------------- SDK 加载与初始化 ---------------- */
-  let app = null, auth = null, rdb = null, sdkPromise = null;
+  let app = null, auth = null, db = null, sdkPromise = null;
   function loadSDK() {
     if (sdkPromise) return sdkPromise;
     sdkPromise = import(CONFIG.SDK_URL).then((m) => m.default || m);
@@ -78,7 +78,7 @@
       auth: { detectSessionInUrl: false }, /* 本站用 hash 路由，别让 SDK 解析地址栏 */
     });
     auth = app.auth();
-    rdb = app.rdb();
+    db = app.database();
     return app;
   }
 
@@ -127,29 +127,24 @@
     cloud.user = null;
   };
 
-  /* ---------------- PG 表读写（一人一行） ---------------- */
+  /* ---------------- 集合读写（一人一条，uid 字段定位） ---------------- */
   cloud.pull = async function () {
     await ensureApp();
-    const r = await rdb.from(CONFIG.TABLE).select('payload,updated_at').eq('uid', cloud.user.uid);
-    if (r && r.error) throw r.error;
-    const rows = Array.isArray(r.data) ? r.data : (r.data ? [r.data] : []);
-    const row = rows[0];
-    if (!row || !row.payload) return null;
-    return { payload: row.payload, updatedAt: row.updated_at || 0 };
+    const r = await db.collection(CONFIG.COLLECTION).where({ uid: cloud.user.uid }).limit(1).get();
+    const row = r && Array.isArray(r.data) ? r.data[0] : null;
+    if (!row) return null;
+    return { payload: row.payload, updatedAt: row.updatedAt || 0 };
   };
 
   cloud.push = async function () {
     await ensureApp();
+    const col = db.collection(CONFIG.COLLECTION);
     const now = Date.now();
-    const row = { uid: cloud.user.uid, payload: MTW.model.exportData(), updated_at: now, email: cloud.user.email || '' };
-    let r = await rdb.from(CONFIG.TABLE).upsert(row);
-    if (r && r.error) {
-      const u = await rdb.from(CONFIG.TABLE).update(row).eq('uid', cloud.user.uid);
-      if (u && u.error) {
-        const ins = await rdb.from(CONFIG.TABLE).insert(row);
-        if (ins && ins.error) throw ins.error;
-      }
-    }
+    const doc = { uid: cloud.user.uid, payload: MTW.model.exportData(), updatedAt: now, email: cloud.user.email || '' };
+    const r = await col.where({ uid: cloud.user.uid }).limit(1).get();
+    const row = r && Array.isArray(r.data) ? r.data[0] : null;
+    if (row && row._id) await col.doc(row._id).update(doc);
+    else await col.add(doc);
     meta.lastPushAt = now; meta.cloudUpdatedAt = now; meta.dirty = false; saveMeta();
     return now;
   };
