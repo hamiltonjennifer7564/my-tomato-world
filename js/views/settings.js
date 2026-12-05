@@ -86,7 +86,7 @@
       '<div class="card set-card">' +
       '<h3>关于与支持</h3><div class="desc">My Tomato World · v' + MTW.version + '</div>' +
       '<div class="row"><div class="tx"><b>设计原则</b><small>快速记录 · 少填字段 · 不丢失 · 不过载</small></div></div>' +
-      '<div class="row"><div class="tx"><b>数据归属</b><small>全部在你本机，不上传服务器</small></div></div>' +
+      '<div class="row"><div class="tx"><b>数据归属</b><small>' + (cloudState === 'in' ? '存在你本机，并同步一份到你的云端账号' : '全部在你本机，不上传服务器') + '</small></div></div>' +
       '<div class="row"><div class="tx"><b>帮助与反馈</b><small>微信号：f1821223106</small></div>' +
       '<a class="btn ghost support-link" href="#support-link" id="supportLink">复制微信号</a></div>' +
       '<div class="tiny muted">有问题或建议，点「复制微信号」加我微信，添加时请备注「番茄世界」。</div>' +
@@ -148,7 +148,12 @@
     const btnLogin = root.querySelector('#btn-cloud-login');
     if (btnLogin) btnLogin.addEventListener('click', () => MTW.cloud.openLogin());
     const btnSync = root.querySelector('#btn-cloud-sync');
-    if (btnSync) btnSync.addEventListener('click', () => MTW.cloud.syncNow(true));
+    if (btnSync) btnSync.addEventListener('click', async () => {
+      btnSync.disabled = true; const oldT = btnSync.textContent; btnSync.textContent = '同步中…';
+      await MTW.cloud.syncNow(true);
+      btnSync.disabled = false; btnSync.textContent = oldT;
+      MTW.render();
+    });
     const btnLogout = root.querySelector('#btn-cloud-logout');
     if (btnLogout) btnLogout.addEventListener('click', () => {
       ui.confirm('退出登录？', '本地数据会保留，云端同步会暂停；退出后将回到封面，下次进入需重新登录。', async () => {
