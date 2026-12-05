@@ -21,6 +21,14 @@
   };
   /* =========================================== */
 
+  /* 云开发的报错对象字段不统一（message/msg/code 各版本不同），尽量提取可读原因 */
+  function errText(e) {
+    if (!e) return '未知错误';
+    if (typeof e === 'string') return e;
+    return e.message || e.msg || (e.code ? '错误码 ' + e.code : '') || '请稍后再试';
+  }
+  cloud.errText = errText;
+
   const META_KEY = 'mtw_cloud_meta_v1';
   const meta = (() => {
     try { return JSON.parse(localStorage.getItem(META_KEY) || '{}'); } catch (e) { return {}; }
@@ -191,7 +199,7 @@
         if (manual) ui.toast('已同步到云端');
       }
     } catch (e) {
-      if (manual) ui.toast('同步失败：' + (e.message || '网络异常'));
+      if (manual) ui.toast('同步失败：' + errText(e));
     }
   };
 
@@ -231,7 +239,7 @@
               ui.toast('登录成功');
               await cloud.syncAfterLogin();
               MTW.render();
-            } catch (e) { msg.textContent = '登录失败：' + (e.message || '请重试'); }
+            } catch (e) { msg.textContent = '登录失败：' + errText(e); }
           },
         },
       ],
@@ -249,7 +257,7 @@
             const iv = setInterval(() => { n--; if (n <= 0) { clearInterval(iv); btn.disabled = false; btn.textContent = '发送验证码'; } else btn.textContent = n + 's'; }, 1000);
           } catch (e) {
             btn.disabled = false;
-            msg.textContent = '发送失败：' + (e.message || '请稍后再试');
+            msg.textContent = '发送失败：' + errText(e);
           }
         });
       },
