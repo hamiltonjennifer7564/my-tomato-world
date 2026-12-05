@@ -523,7 +523,7 @@
     const body =
       '<div class="form-grid">' +
       '<div class="field full"><label>纪念什么 <span class="req">*</span></label><input class="input" id="a-title" placeholder="例如：妈妈的生日" value="' + esc(a ? a.title : '') + '"></div>' +
-      '<div class="field"><label>日期</label><input class="input" type="date" id="a-date" value="' + (a ? a.date : '') + '"></div>' +
+      '<div class="field"><label>日期</label><input class="input" type="date" id="a-date" value="' + (a ? a.date : (opts.date || '')) + '"></div>' +
       '<div class="field"><label>类型</label><select class="select" id="a-type">' +
       [['birthday', '生日'], ['love', '纪念日'], ['festival', '节日'], ['memory', '重要日子']].map(([v, l]) => '<option value="' + v + '"' + ((a ? a.type : 'birthday') === v ? ' selected' : '') + '>' + l + '</option>').join('') +
       '</select></div>' +
