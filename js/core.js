@@ -227,7 +227,13 @@
     else location.hash = hash;
   };
   router.start = function (onChange) {
-    const run = () => { const r = router.parse(); router.current = r; onChange(r); };
+    let first = true;
+    const run = () => {
+      const r = router.parse(); router.current = r; onChange(r);
+      /* 百度统计（v55）：单页切页手动上报到对应视图；首屏由统计代码自动计，不重复 */
+      if (!first && window._hmt) { try { window._hmt.push(['_trackPageview', '/view/' + r.name]); } catch (e) { } }
+      first = false;
+    };
     window.addEventListener('hashchange', run);
     run();
   };
