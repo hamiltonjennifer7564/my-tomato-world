@@ -23,6 +23,10 @@
     ENV_ID: 'tomato-d4gvvaetf586e9b8d', // 云开发环境 ID（上海，个人版）
     ACCESS_KEY: 'eyJhbGciOiJSUzI1NiIsImtpZCI6ImMwNmY3MGZiLTJiYzEtNGRkMi1hNTRjLWNkM2QzOGE5MmI5ZSJ9.eyJpc3MiOiJodHRwczovL3RvbWF0by1kNGd2dmFldGY1ODZlOWI4ZC5hcC1zaGFuZ2hhaS50Y2ItYXBpLnRlbmNlbnRjbG91ZGFwaS5jb20iLCJzdWIiOiJhbm9uIiwiYXVkIjoidG9tYXRvLWQ0Z3Z2YWV0ZjU4NmU5YjhkIiwiZXhwIjo0MTAwMTQ1Nzg1LCJpYXQiOjE3OTY0NjI1ODUsIm5vbmNlIjoiS3BJeVAxZ3dSYnFlZGRGTzJPUjdPdyIsImF0X2hhc2giOiJLcEl5UDFnd1JicWVkZEZPMk9SN093IiwibmFtZSI6IkFub255bW91cyIsInNjb3BlIjoiYW5vbnltb3VzIiwicHJvamVjdF9pZCI6InRvbWF0by1kNGd2dmFldGY1ODZlOWI4ZCIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJyb2xlIjoiYW5vbiIsImlzX2Fub255bW91cyI6dHJ1ZSwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiYW5vbnltb3VzIiwicHJvdmlkZXJzIjpbImFub255bW91cyJdfSwidXNlcl9tZXRhZGF0YSI6eyJuYW1lIjoiQW5vbnltb3VzIn0sInVzZXJfdHlwZSI6IiIsImNsaWVudF90eXBlIjoiY2xpZW50X3VzZXIiLCJpc19zeXN0ZW1fYWRtaW4iOmZhbHNlfQ.M_6ME5rbJnLtWHq--BzOx7V3OpCygEMppz5opxJR5RrMcsyqprpC_lUQQL9QqsEuk-91MCqj-oxLTY4jeKZiw8nOVARIPadAtFhSFo0nNP8O9FWMzrqoMjq3CSHl24DMy1h7HWfA-gk8mIf3_ngmFTCu-D9qGgFhob5-uaumxpHXsVy43B-qZy-iYfkkL_7CEuKhcwZbbXCcy-4UseRqOfDn9TLzPSUK7CaBxSWE3jZ65bvafnVb2S4SFMNkLFNJqj6a6PnaThyicrTpgHWkV8NLkYpDhIGWChGEOxU3kwggor1Z9hpBoZPo4NBYt8UwPGh82UwBXfHAs1XBItTXtA',
     SDK_URL: 'https://cdn.jsdelivr.net/npm/@cloudbase/js-sdk@3.11.2/+esm',
+    SDK_LOCAL: (function () {
+      const s = document.currentScript && document.currentScript.src;
+      return s ? s.replace(/[^/]*$/, '') + 'vendor/cloudbase.mjs' : 'js/vendor/cloudbase.mjs';
+    })(),
     COLLECTION: 'user_data',
   };
   /* ================================= */
@@ -30,6 +34,8 @@
   /* 报错对象字段不统一，尽量提取可读原因；提取不到就打印原始对象便于联调 */
   function errText(e) {
     if (!e) return '未知错误';
+    const raw = typeof e === 'string' ? e : (e.message || '');
+    if (/Importing a module script failed|dynamically imported module/i.test(raw)) return '登录组件加载失败，请检查网络后重试';
     if (typeof e === 'string') return e;
     const t = e.message || e.msg || e.errMsg || (e.code ? '错误码 ' + e.code : '') || (e.errCode ? '错误码 ' + e.errCode : '');
     if (t) return t;
@@ -63,7 +69,10 @@
   let app = null, auth = null, db = null, sdkPromise = null;
   function loadSDK() {
     if (sdkPromise) return sdkPromise;
-    sdkPromise = import(CONFIG.SDK_URL).then((m) => m.default || m);
+    sdkPromise = import(CONFIG.SDK_LOCAL)
+      .catch(() => import(CONFIG.SDK_URL))
+      .then((m) => m.default || m)
+      .catch((e) => { sdkPromise = null; throw e; });
     return sdkPromise;
   }
 
