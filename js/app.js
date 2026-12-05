@@ -430,6 +430,7 @@
     const mode = await storage.init();
     await store.load();
     const seeded = await model.bootstrap();
+    await model.ensureCats();
 
     router.start((r) => {
       if (!r.query) r.query = {};

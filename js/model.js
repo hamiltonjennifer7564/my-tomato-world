@@ -11,13 +11,13 @@
   const CAT_TREE = [
     ['电子产品', ['充电设备', ['数据线及充电器'], '电脑与配件', '影音设备']],
     ['证件与卡片', []],
-    ['衣物鞋帽', ['上衣', '鞋靴']],
-    ['书籍文具', []],
-    ['护肤化妆', []],
-    ['药品健康', []],
-    ['食品饮料', []],
-    ['生活杂物', ['雨具', '清洁用品']],
-    ['运动户外', []],
+    ['衣物鞋帽', ['大衣外套', '内搭', '短袖', '长袖', '裙子', '裤子', '袜子', '内衣裤', '上衣', '鞋靴']],
+    ['书籍文具', ['书籍', '文具']],
+    ['护肤化妆', ['护肤', '彩妆']],
+    ['药品健康', ['药品', '保健护理']],
+    ['食品饮料', ['零食', '饮品', '食材']],
+    ['生活杂物', ['雨具', '清洁用品', '随身小物']],
+    ['运动户外', ['运动器材', '户外用品']],
     ['纪念收藏', []],
   ];
 
@@ -29,18 +29,26 @@
     { k: '身份证|护照|学生证|银行卡|社保卡|驾照|证件|户口', path: ['证件与卡片'], label: '证件' },
     { k: '雨伞|伞', path: ['生活杂物', '雨具'], label: '雨具' },
     { k: '洗衣液|纸巾|湿巾|清洁|拖把|垃圾袋', path: ['生活杂物', '清洁用品'], label: '清洁用品' },
-    { k: '羽绒|外套|T恤|衣|裤|裙|袜|围巾|帽', path: ['衣物鞋帽', '上衣'], label: '衣物' },
+    { k: '大衣|羽绒服|外套|风衣|棉服', path: ['衣物鞋帽', '大衣外套'], label: '大衣外套' },
+    { k: '内衣|内裤|文胸|秋衣|秋裤|保暖内衣', path: ['衣物鞋帽', '内衣裤'], label: '内衣裤' },
+    { k: '内搭|打底|背心|吊带', path: ['衣物鞋帽', '内搭'], label: '内搭' },
+    { k: '短袖|T恤', path: ['衣物鞋帽', '短袖'], label: '短袖' },
+    { k: '裙', path: ['衣物鞋帽', '裙子'], label: '裙子' },
+    { k: '袜', path: ['衣物鞋帽', '袜子'], label: '袜子' },
+    { k: '裤', path: ['衣物鞋帽', '裤子'], label: '裤子' },
+    { k: '长袖|卫衣|毛衣|衬衫|针织', path: ['衣物鞋帽', '长袖'], label: '长袖' },
+    { k: '衣|围巾|帽', path: ['衣物鞋帽', '上衣'], label: '衣物' },
     { k: '鞋|靴|运动鞋|跑鞋|球鞋|板鞋|皮鞋|高跟鞋|凉鞋|拖鞋', path: ['衣物鞋帽', '鞋靴'], label: '鞋' },
-    { k: '书|教材|小说|笔记|本子|手账', path: ['书籍文具'], label: '书籍文具' },
-    { k: '笔|尺子|胶带|文具|订书机', path: ['书籍文具'], label: '文具' },
-    { k: '面霜|洗面奶|乳液|精华|护肤|面膜|防晒', path: ['护肤化妆'], label: '护肤' },
-    { k: '口红|粉底|眼影|眉笔|化妆', path: ['护肤化妆'], label: '彩妆' },
-    { k: '药|感冒|创可贴|维生素|体温计|止痛', path: ['药品健康'], label: '药品' },
-    { k: '零食|饼干|巧克力|糖|坚果', path: ['食品饮料'], label: '零食' },
-    { k: '牛奶|咖啡|茶|饮料|水', path: ['食品饮料'], label: '饮品' },
-    { k: '球|瑜伽|跳绳|哑铃|运动|帐篷|登山|护膝|球拍|瑜伽垫', path: ['运动户外'], label: '运动' },
+    { k: '书|教材|小说|笔记|本子|手账|课本|绘本', path: ['书籍文具', '书籍'], label: '书籍' },
+    { k: '笔|尺子|胶带|文具|订书机', path: ['书籍文具', '文具'], label: '文具' },
+    { k: '面霜|洗面奶|乳液|精华|护肤|面膜|防晒', path: ['护肤化妆', '护肤'], label: '护肤' },
+    { k: '口红|粉底|眼影|眉笔|化妆', path: ['护肤化妆', '彩妆'], label: '彩妆' },
+    { k: '药|感冒|创可贴|维生素|体温计|止痛', path: ['药品健康', '药品'], label: '药品' },
+    { k: '零食|饼干|巧克力|糖|坚果|薯片|辣条', path: ['食品饮料', '零食'], label: '零食' },
+    { k: '牛奶|咖啡|茶|饮料|水', path: ['食品饮料', '饮品'], label: '饮品' },
+    { k: '球|瑜伽|跳绳|哑铃|运动|帐篷|登山|护膝|球拍|瑜伽垫', path: ['运动户外', '运动器材'], label: '运动器材' },
     { k: '照片|相册|纪念|礼物|票根', path: ['纪念收藏'], label: '纪念收藏' },
-    { k: '钥匙|门卡', path: ['生活杂物'], label: '随身小物' },
+    { k: '钥匙|门卡', path: ['生活杂物', '随身小物'], label: '随身小物' },
   ];
 
   /* ---------------- 初始化 / 示例数据 ---------------- */
@@ -373,6 +381,43 @@
     return Object.keys(map).sort((a, b) => b.localeCompare(a)).map((y) => ({
       year: y, items: map[y].sort((a, b) => (b.date || '').localeCompare(a.date || '')),
     }));
+  };
+
+  /* 分类补齐（v54）：内置分类树细化后，老用户数据里也要补上新分类。
+     只增不改不删：已有分类的 id、名字不动；顺手按内置顺序重排 order，
+     用户自定义的分类排在后面、保持原相对顺序。 */
+  model.ensureCats = async function () {
+    if (!store.data.cats) store.data.cats = [];
+    const cats = store.data.cats;
+    let changed = false;
+    const findOrAdd = (name, parentId) => {
+      let node = cats.find((c) => c.name === name && (c.parentId || null) === (parentId || null));
+      if (!node) {
+        node = { id: uid('cat'), name, parentId: parentId || null, order: cats.length };
+        cats.push(node); changed = true;
+      }
+      return node;
+    };
+    const walk = (items, parentId) => (items || []).forEach((it) => {
+      const name = Array.isArray(it) ? it[0] : it;
+      const node = findOrAdd(name, parentId);
+      if (Array.isArray(it) && it[1]) walk(it[1], node.id);
+    });
+    walk(CAT_TREE, null);
+    const seq = [];
+    const walkSeq = (items, parentId) => (items || []).forEach((it) => {
+      const name = Array.isArray(it) ? it[0] : it;
+      const node = cats.find((c) => c.name === name && (c.parentId || null) === (parentId || null));
+      if (node) { seq.push(node.id); if (Array.isArray(it) && it[1]) walkSeq(it[1], node.id); }
+    });
+    walkSeq(CAT_TREE, null);
+    const rest = cats.filter((c) => !seq.includes(c.id)).sort((a, b) => (a.order || 0) - (b.order || 0));
+    seq.concat(rest.map((c) => c.id)).forEach((id, i) => {
+      const node = cats.find((c) => c.id === id);
+      if (node && node.order !== i) { node.order = i; changed = true; }
+    });
+    if (changed) await store.save('cats');
+    return changed;
   };
 
   /* ---------------- 智能：分类建议 ---------------- */
